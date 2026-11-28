@@ -1338,6 +1338,12 @@ This document uses the `BBS_BLS12381G1_XOF:SHAKE-256_SSWU_RO_` and `BBS_BLS12381
 
 # Test Vectors
 
+Messages are `[flag, value]` pairs with `HASH` or `RAW` flags and hex-encoded values. Disclosures are `DISCLOSE`, `HIDE`, or `COMMIT`.
+
+The signature randomizers (`r1`, `r2`), issuance blinding factor, and committed-disclosure blinding scalars retain the mocked BBS randomness determined by the supplied seed and dst. Sigma proof nonces instead use the seeded test PRNG of [@!I-D.irtf-cfrg-sigma-protocols], initialized with the per-vector `nonceTag` below. The nonce order is the combined relation's witness order. For issuance, `s_tilde` is first, followed by `m_tildes`. For presentations, the order is `e_Tilde`, `r1_Tilde`, `r3_Tilde`, the hidden-message nonces, and the committed-disclosure blinding nonces.
+
+To replay the retained BBS randomness, the test harness makes one call to the BBS mocked sampler with the recorded `count`, `SEED`, and `DST`; it does not restart the mocked sampler for each sampling call in the production algorithm. For a presentation this legacy batch contains `5 + U + 2*N` scalars: use entries `0` and `1` for `r1` and `r2`, and entries `[5+U, 5+U+N)` for `s_1, ..., s_N`. For issuance, the legacy batch contains `M + 2` scalars, where `M` includes all committed message scalars and any prover pseudonym secrets; use entry `0` as `secret_prover_blind`. The other legacy entries are unused. All Sigma nonces are drawn from the separate `nonceTag` stream. This adapter applies only to deterministic test-vector generation.
+
 ## BLS12-381-SHA-256
 
 ### Generators
@@ -1403,6 +1409,7 @@ Trace:
 s_tilde = {{ $commitmentFixtures.bls12-381-sha-256.commit001.trace.random_scalars.s_tilde }}
 m_tildes = {{ $commitmentFixtures.bls12-381-sha-256.commit001.trace.random_scalars.m_tildes }}
 
+nonceTag = {{ $commitmentFixtures.bls12-381-sha-256.commit001.mockRngParameters.commit.nonceTag }}
 commitmentWithProof = {{ $commitmentFixtures.bls12-381-sha-256.commit001.commitmentWithProof }}
 ```
 
@@ -1417,6 +1424,7 @@ Trace:
 s_tilde = {{ $commitmentFixtures.bls12-381-sha-256.commit002.trace.random_scalars.s_tilde }}
 m_tildes = {{ $commitmentFixtures.bls12-381-sha-256.commit002.trace.random_scalars.m_tildes }}
 
+nonceTag = {{ $commitmentFixtures.bls12-381-sha-256.commit002.mockRngParameters.commit.nonceTag }}
 commitmentWithProof = {{ $commitmentFixtures.bls12-381-sha-256.commit002.commitmentWithProof }}
 ```
 
@@ -1604,6 +1612,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof001.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof001.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof001.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof001.proof }}
 ```
 
@@ -1652,6 +1661,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof002.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof002.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof002.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof002.proof }}
 ```
 
@@ -1700,6 +1710,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof003.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof003.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof003.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof003.proof }}
 ```
 
@@ -1750,6 +1761,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof004.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof004.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof004.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof004.proof }}
 ```
 
@@ -1792,6 +1804,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof005.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof005.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof005.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof005.proof }}
 ```
 
@@ -1840,6 +1853,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof006.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof006.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof006.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof006.proof }}
 ```
 
@@ -1872,6 +1886,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof007.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof007.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof007.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof007.proof }}
 ```
 
@@ -1901,6 +1916,7 @@ blindMessageDisclosures  = null
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof008.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof008.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof008.proof }}
 ```
 
@@ -1949,6 +1965,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof009.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof009.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof009.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof009.proof }}
 ```
 
@@ -1997,6 +2014,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof010.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof010.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof010.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof010.proof }}
 ```
 
@@ -2045,6 +2063,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof011.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof011.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof011.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof011.proof }}
 ```
 
@@ -2080,7 +2099,7 @@ H_9 = {{ $generatorFixtures.bls12-381-shake-256.generators.MsgGenerators[9] }}
 api_id = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.api_id }}
 
 P1 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.P1 }}
-Q_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.Q1 }}
+Q_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.Q2 }}
 
 Blind Generators = {
 
@@ -2113,6 +2132,7 @@ Trace:
 s_tilde = {{ $commitmentFixtures.bls12-381-shake-256.commit001.trace.random_scalars.s_tilde }}
 m_tildes = {{ $commitmentFixtures.bls12-381-shake-256.commit001.trace.random_scalars.m_tildes }}
 
+nonceTag = {{ $commitmentFixtures.bls12-381-shake-256.commit001.mockRngParameters.commit.nonceTag }}
 commitmentWithProof = {{ $commitmentFixtures.bls12-381-shake-256.commit001.commitmentWithProof }}
 ```
 
@@ -2127,6 +2147,7 @@ Trace:
 s_tilde = {{ $commitmentFixtures.bls12-381-shake-256.commit001.trace.random_scalars.s_tilde }}
 m_tildes = {{ $commitmentFixtures.bls12-381-shake-256.commit001.trace.random_scalars.m_tildes }}
 
+nonceTag = {{ $commitmentFixtures.bls12-381-shake-256.commit002.mockRngParameters.commit.nonceTag }}
 commitmentWithProof = {{ $commitmentFixtures.bls12-381-shake-256.commit002.commitmentWithProof }}
 ```
 
@@ -2315,6 +2336,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof001.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof001.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof001.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof001.proof }}
 ```
 
@@ -2363,6 +2385,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof002.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof002.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof002.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof002.proof }}
 ```
 
@@ -2411,6 +2434,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof003.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof003.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof003.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof003.proof }}
 ```
 
@@ -2461,6 +2485,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof004.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof004.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof004.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof004.proof }}
 ```
 
@@ -2503,6 +2528,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof005.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof005.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof005.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof005.proof }}
 ```
 
@@ -2551,6 +2577,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof006.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof006.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof006.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof006.proof }}
 ```
 
@@ -2583,6 +2610,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof007.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof007.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof007.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof007.proof }}
 ```
 
@@ -2612,6 +2640,7 @@ blindMessageDisclosures  = null
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof008.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof008.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof008.proof }}
 ```
 
@@ -2660,6 +2689,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof009.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof009.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof009.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof009.proof }}
 ```
 
@@ -2708,6 +2738,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof010.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof010.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof010.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof010.proof }}
 ```
 
@@ -2756,6 +2787,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof011.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof011.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof011.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof011.proof }}
 ```
 
