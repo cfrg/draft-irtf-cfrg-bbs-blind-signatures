@@ -2223,7 +2223,7 @@ H_9 = {{ $generatorFixtures.bls12-381-shake-256.generators.MsgGenerators[9] }}
 api_id = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.api_id }}
 
 P1 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.P1 }}
-Q1 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.Q1 }}
+Q_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.Q1 }}
 
 Blind Generators = {
 
