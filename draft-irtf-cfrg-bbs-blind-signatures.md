@@ -114,7 +114,7 @@ Figure: Basic diagram capturing the main entities involved in using the scheme.
 
 **Note** The protocols implied by the items annotated by an asterisk are out of scope for this specification
 
-This document, in addition to defining the operation for creating and verifying a commitment, also details a core signature generation operation, different from the one presented in [@!I-D.irtf-cfrg-bbs-signatures], meant to handle the computation of the blind signature. The document will also define a new BBS Interface, which is needed to handle the different inputs, i.e., messages committed by the *Prover* or chosen by the Signer etc.. The signature verification and proof generation and verification core cryptographic operations however, will work as described in [@!I-D.irtf-cfrg-bbs-signatures].
+This document, in addition to defining the operation for creating and verifying a commitment, also details a core signature generation operation, different from the one presented in [@!I-D.irtf-cfrg-bbs-signatures], meant to handle the computation of the blind signature. The document will also define a new BBS Interface, which is needed to handle the different inputs, i.e., messages committed by the *Prover* or chosen by the Signer etc.. Signature verification uses the BBS core operation; the proof operations are defined in this document.
 
 ## Example Blind BBS Applications
 
@@ -158,7 +158,7 @@ committed\_messages
 : A list of messages committed by the Prover to a commitment.
 
 commitment\_proof
-: A zero knowledge proof of correctness of a commitment, consisting of a scalar value, a possibly empty set of scalars (of length equal to the number of committed\_messages, see above) and another scalar, in that order.
+: A zero knowledge proof of correctness of a commitment: a proof of knowledge of an opening of the commitment, encoded as a compact non-interactive argument (NARG) string of [@!I-D.irtf-cfrg-sigma-protocols] (see (#commitment-proof-relation) and (#commitment-fiat-shamir)).
 
 secret\_prover\_blind
 : A random scalar used to blind (i.e., randomize) the commitment constructed by the prover.
@@ -186,11 +186,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 This document makes use of various operations defined by the BBS Signature Scheme document [@!I-D.irtf-cfrg-bbs-signatures]. For clarity, whenever an operation will be used defined in [@!I-D.irtf-cfrg-bbs-signatures], it will be prefixed by "BBS." (e.g., "BBS.CoreVerify" etc.). More specifically, the operations used are the following:
 
-- `BBS.octets_to_point_E1`: Refers to the `octets_to_point_E1` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 1.2].
 - `BBS.CoreVerify`: Refers to the `CoreVerify` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 3.6.2].
-- `BBS.ProofInit`: Refers to the `ProofInit` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 3.7.2].
-- `BBS.ProofFinalize`: Refers to the `ProofFinalize` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 3.7.3].
-- `BBS.ProofVerifyInit`: Refers to the `ProofVerifyInit` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 3.7.4].
 - `BBS.create_generators`: Refers to the `create_generators` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 4.1.1].
 - `BBS.calculate_random_scalars`: Refers to the `calculate_random_scalars` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 4.2.1].
 - `BBS.hash_to_scalar`: Refers to the `hash_to_scalar` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 4.2.2].
@@ -198,7 +194,6 @@ This document makes use of various operations defined by the BBS Signature Schem
 - `BBS.serialize`: Refers to the `serialize` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 4.2.5.1].
 - `BBS.signature_to_octets`: Refers to the `signature_to_octets` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 4.2.5.2].
 - `BBS.octets_to_signature`: Refers to the `octets_to_signature` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 4.2.5.3].
-- `BBS.octets_to_proof`: Refers to the `octets_to_proof` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 4.2.5.5].
 - `BBS.octets_to_pubkey`: Refers to the `octets_to_pubkey` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 4.2.5.6].
 
 
@@ -212,7 +207,7 @@ committed disclosure?-->
 
 ### Commitment Computation
 
-This operation is used by the Prover to create a `commitment` to a set of messages (`committed_messages`), that they intend to include in the blind signature. Note that this operation returns both the serialized combination of the commitment and its proof of correctness (`commitment_with_proof`), as well as the random scalar used to blind the commitment (`secret_prover_blind`).
+This operation is used by the Prover to create a `commitment` to a set of messages (`committed_messages`), that they intend to include in the blind signature. Note that this operation returns both the serialized combination of the commitment and its proof of correctness (`commitment_with_proof`, a Sigma proof for the relation of (#commitment-proof-relation), computed as described in (#core-commitment-computation)), as well as the random scalar used to blind the commitment (`secret_prover_blind`).
 
 ```
 (commitment_with_proof, secret_prover_blind) = Commit(
@@ -251,7 +246,7 @@ Procedure:
 
 ### Commitment Validation and Deserialization
 
-The following is a helper operation used by the `BlindSign` procedure ((#blind-signature-generation)) to validate an optional commitment. If a `commitment` is not supplied, or if it is the `Identity_G1`, the following operation will return the `Identity_G1` as the "default" commitment point, which will be ignored by all computations during `BlindSign`.
+The following is a helper operation used by the `BlindSign` procedure ((#blind-signature-generation)) to validate an optional commitment. An absent commitment is represented by the empty octet string and returns `Identity_G1`, which contributes nothing during `BlindSign`. A supplied commitment must pass verification.
 
 ```
 commitment = deserialize_and_validate_commit(commitment_with_proof,
@@ -268,6 +263,10 @@ Inputs:
 - api_id (OPTIONAL), octet string. If not supplied it defaults to the
                      empty octet string ("").
 
+Parameters:
+
+- (octet_point_length, octet_scalar_length), defined by the ciphersuite.
+
 Outputs:
 
 - commitment, a point of G1; or INVALID.
@@ -280,8 +279,9 @@ Procedure:
 3. if com_res is INVALID, return INVALID
 
 4. (commitment, commitment_proof) = com_res
-5. if length(commitment_proof[1]) + 1 != length(blind_generators),
-                                                          return INVALID
+5. if length(commitment_proof) !=
+        (length(blind_generators) + 1) * octet_scalar_length,
+        return INVALID
 
 6. validation_res = CoreCommitVerify(commitment, commitment_proof,
                                                blind_generators, api_id)
@@ -293,7 +293,7 @@ Procedure:
 
 The following section defines a BBS Interface for blind BBS signatures. The identifier of the Interface is defined as `ciphersuite_id || BLIND_H2G_HM2S_`, where `ciphersuite_id` is the unique identifier of the BBS ciphersuite used, as defined in [@!I-D.irtf-cfrg-bbs-signatures, section 6]. Each BBS Interface MUST define operations to map the input messages to scalar values and to create the generator set, required by the core operations. The input messages to the defined Interface will be mapped to scalars using the `messages_to_scalars` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 4.1.2]. The generators will be created using the `create_generators` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 4.1.1].
 
-Other than the `BlindSign` operation defined in (#blind-signature-generation), which uses the `FinalizeBlindSign` procedure, defined in (#finalize-blind-sign), all other interface operations defined in this section use the core operations defined in [@!I-D.irtf-cfrg-bbs-signatures, section 3.6].
+`VerifyBlindSign` uses `BBS.CoreVerify`; the other interface operations use the core operations defined below.
 
 ### Blind Signature Generation
 
@@ -343,8 +343,7 @@ Deserialization:
 
 1. L = length(messages)
 
-// calculate the number of blind generators used by the commitment,
-// if any.
+// Calculate the number of committed messages, if any.
 2. M = length(commitment_with_proof)
 3. if M != 0, M = M - octet_point_length - 2 * octet_scalar_length
 4. if M < 0 or M mod octet_scalar_length != 0, return INVALID
@@ -636,34 +635,25 @@ Outputs:
 
 Deserialization:
 
-1. bbs_proof_len = OS2IP(proof[0..7])
-2. undisclosed_msgs_no = (bbs_proof_len
-                           - 3 * octet_point_length
-                           - 4 * octet_scalar_length)
-                           / octet_scalar_length
-3. proof_msgs_no = undisclosed_msgs_no + length(disclosed_messages)
-4. if proof_msgs_no == 0, return INVALID
-5. total_msgs_no = proof_msgs_no - 1
-6. if issuer_known_messages_no > total_msgs_no, return INVALID
-7. if length(message_disclosures) != total_msgs_no, return INVALID
-8. if the keys of message_disclosures are not exactly the integers
+1. total_msgs_no = length(message_disclosures)
+2. if issuer_known_messages_no > total_msgs_no, return INVALID
+3. if the keys of message_disclosures are not exactly the integers
    0..total_msgs_no - 1, return INVALID
-9. if any value in message_disclosures is not one of DISCLOSE, HIDE,
+4. if any value in message_disclosures is not one of DISCLOSE, HIDE,
    or COMMIT, return INVALID
 
-10. let disclosed_indexes be the integers i in 0..total_msgs_no - 1 so
+5. let disclosed_indexes be the integers i in 0..total_msgs_no - 1 so
    that message_disclosures[i] = DISCLOSE, in
    ascending order.
-11. let commitment_indexes be the integers i in 0..total_msgs_no - 1 so
+6. let commitment_indexes be the integers i in 0..total_msgs_no - 1 so
    that message_disclosures[i] = COMMIT, in
    ascending order.
-12. if length(disclosed_indexes) != length(disclosed_messages),
+7. if length(disclosed_indexes) != length(disclosed_messages),
     return INVALID
-13. let proof_index(i) be i if i < issuer_known_messages_no,
+8. let proof_index(i) be i if i < issuer_known_messages_no,
     and i + 1 otherwise.
-14. proof_disclosed_indexes = (proof_index(i) for i in disclosed_indexes)
-15. proof_commitment_indexes = (proof_index(i) for i in commitment_indexes)
-
+9. proof_disclosed_indexes = (proof_index(i) for i in disclosed_indexes)
+10. proof_commitment_indexes = (proof_index(i) for i in commitment_indexes)
 
 Procedure:
 
@@ -690,7 +680,33 @@ Procedure:
 
 ## Core Operations
 
-### Core Commitment Computation
+Sigma notation and operations follow [@!I-D.irtf-cfrg-sigma-protocols]. Both BBS ciphersuites use its **compact** proof format and `sigma-proofs_Shake128_BLS12381` ciphersuite, including its `Group` codecs. BBS utilities follow [@!I-D.irtf-cfrg-bbs-signatures].
+
+### Commitment Proof Relation {#commitment-proof-relation}
+
+The issuance proof establishes knowledge of the committed message scalars and the blinding factor:
+
+```
+Relation CommitmentProof(Q_2, J_1, ..., J_M, C):
+  Witness: secret_prover_blind, msg_1, ..., msg_M
+  Equations:
+    C = secret_prover_blind * Q_2 + msg_1 * J_1 + ... + msg_M * J_M
+```
+
+Here `M` is the number of committed messages, and `(Q_2, J_1, ..., J_M) = BBS.create_generators(M + 1, "BLIND_" || api_id)`.
+
+### Commitment Fiat-Shamir Instantiation {#commitment-fiat-shamir}
+
+`CoreCommit` and `CoreCommitVerify` use:
+
+```
+tag = I2OSP(length(api_id), 8) || api_id
+      || "COMMIT_CMPT-with-sigma-proofs_Shake128_BLS12381"
+```
+
+`commitment_with_proof` encodes `C` followed by the NARG string. Its length is `octet_point_length + (M + 2) * octet_scalar_length` octets.
+
+### Core Commitment Computation {#core-commitment-computation}
 
 <!-- Once again this is only used for blind signing commitment. Should we rename? -->
 
@@ -707,6 +723,16 @@ Inputs:
 - api_id (OPTIONAL), an octet string. If not supplied it defaults to the
                      empty octet string ("").
 
+Parameters:
+
+- rng, a cryptographically secure random number generator.
+
+Outputs:
+
+- (commitment_with_proof, secret_prover_blind), a tuple comprising from
+                                                an octet string and a
+                                                random scalar in that
+                                                order; or INVALID.
 
 Deserialization:
 
@@ -714,27 +740,25 @@ Deserialization:
 2. if length(blind_generators) != M + 1, return INVALID
 3. (Q_2, J_1, ..., J_M) = blind_generators
 4. (msg_1, ..., msg_M) = committed_message_scalars
+
 Procedure:
 
-1. (secret_prover_blind, s~, m~_1, ..., m~_M)
-                                         = BBS.calculate_random_scalars(M + 2)
-2. C = J_1 * msg_1 + ... + J_M * msg_M + Q_2 * secret_prover_blind
-3. Cbar = J_1 * m~_1 + ... + J_M * m~_M + Q_2 * s~
+1. (secret_prover_blind) = BBS.calculate_random_scalars(1)
+2. C = Q_2 * secret_prover_blind + J_1 * msg_1 + ... + J_M * msg_M
 
-4. challenge = calculate_blind_challenge(C, Cbar, blind_generators,
-                                                                 api_id)
+3. if C == Identity_G1, return INVALID
+4. instance = CommitmentProof(Q_2, J_1, ..., J_M, C)
+5. if ValidateInstance(instance) fails, return INVALID
+6. witness = (secret_prover_blind, msg_1, ..., msg_M)
+7. narg_string = ProveCompact(tag, instance, witness, rng)
 
-5. s^ = s~ + secret_prover_blind * challenge
-6. for i in (1, 2, ..., M): m^_i = m~_i + msg_i * challenge
-
-7. proof = (s^, (m^_1, ..., m^_M), challenge)
-8. commitment_with_proof = commitment_with_proof_to_octets(C, proof)
+8. commitment_with_proof = commitment_with_proof_to_octets(C,
+                                                            narg_string)
 9. return (commitment_with_proof, secret_prover_blind)
 ```
 
-### Core Commitment Verification
 
-This operation is used by the Signer to verify the correctness of a `commitment_proof` for a supplied `commitment`, over a list of points of G1 called the `blind_generators`, used to compute that commitment.
+### Core Commitment Verification
 
 ```
 result = CoreCommitVerify(commitment, commitment_proof,
@@ -742,8 +766,8 @@ result = CoreCommitVerify(commitment, commitment_proof,
 
 Inputs:
 
-- commitment (REQUIRED), a commitment (see (#terminology)).
-- commitment_proof (REQUIRED), a commitment_proof (see (#terminology)).
+- commitment (REQUIRED), a commitment.
+- commitment_proof (REQUIRED), a commitment_proof.
 - blind_generators (REQUIRED), vector of pseudo-random points in G1.
 - api_id (OPTIONAL), octet string. If not supplied it defaults to the
                      empty octet string ("").
@@ -755,22 +779,20 @@ Outputs:
 
 Deserialization:
 
-1. (s^, commitments, cp) = commitment_proof
-
-2. M = length(commitments)
-3. (m^_1, ..., m^_M) = commitments
-
-4. if length(blind_generators) != M + 1, return INVALID
-5. (Q_2, J_1, ..., J_M) = blind_generators
+1. M = length(blind_generators) - 1
+2. if M < 0, return INVALID
+3. (Q_2, J_1, ..., J_M) = blind_generators
 
 Procedure:
 
-1. Cbar = J_1 * m^_1 + ... + J_M * m^_M + Q_2 * s^ + commitment * (-cp)
-2. cv = calculate_blind_challenge(commitment, Cbar, blind_generators,
-                                                                 api_id)
-3. if cv != cp, return INVALID
-4. return VALID
+1. if commitment == Identity_G1, return INVALID
+2. instance = CommitmentProof(Q_2, J_1, ..., J_M, commitment)
+3. if ValidateInstance(instance) fails, return INVALID
+4. if VerifyCompact(tag, instance, commitment_proof) fails or is
+                                            false, return INVALID
+5. return VALID
 ```
+
 
 ### Finalize Blind Sign
 
@@ -809,22 +831,54 @@ Procedure:
 5. return BBS.signature_to_octets((A, e))
 ```
 
+### Core BBS Proof Relation {#core-bbs-proof-relation}
+
+The following G1 relation, together with the pairing check in (#core-proof-verification), proves knowledge of a BBS signature over disclosed and undisclosed messages. Extensions can add equations sharing its message witnesses using the AND composition convention in the section "Specifying the relation" of [@!I-D.irtf-cfrg-sigma-protocols].
+
+```
+Relation BbsProof(
+      domain, msg_i1, ..., msg_iR,
+      P1, Q_1, G_i1, ..., G_iR, G_j1, ..., G_jU,
+      Abar, Bbar, D):
+  Witness: e, r1, r3, m_j1, ..., m_jU
+  Equations:
+    Bbar = -e * Abar + r1 * D
+    P1 + domain * Q_1 + msg_i1 * G_i1 + ... + msg_iR * G_iR
+      = r3 * D - m_j1 * G_j1 - ... - m_jU * G_jU
+```
+
+The signed vector has `L` scalars, including `secret_prover_blind`. The disclosed indexes `(i1, ..., iR)` are strictly increasing in `[0, L)`. Their ordered complement is `(j1, ..., jU)`, with `U = L-R`.
+
+`Q_1 = generators[0]`, `G_ik = generators[ik+1]`, and `G_jk = generators[jk+1]`. `msg_ik` is the disclosed scalar at index `ik`; `P1` is the fixed BBS ciphersuite point.
+
+### Presentation Proof Relation {#presentation-proof-relation}
+
+Committed disclosure extends `BbsProof` with openings of commitments to selected undisclosed signed messages. Each opening uses the relation:
+
+```
+Relation SignedMessageCommitment(Y_0, Y_1, C):
+  Witness: m, s
+  Equations:
+    C = s * Y_0 + m * Y_1
+```
+
+The commitment indexes `(c1, ..., cN)` are strictly increasing in `[0, L)` and disjoint from the disclosed indexes. `BbsProofWithCommitments` is the AND composition of `BbsProof` followed by `N` copies of `SignedMessageCommitment`, in increasing `h` order. In copy `h`, `C` is named `C_h`, `s` is named `s_h`, and `m` is the `BbsProof` witness of the message at index `c_h`. `Y_0` and `Y_1` are shared by all copies, with `(Y_0, Y_1) = BBS.create_generators(2, "COM_DIS_" || api_id)`.
+
+The elements of `BbsProofWithCommitments` are thus those of `BbsProof` followed by `Y_0, Y_1, C_1, ..., C_N`, and its witness is that of `BbsProof` followed by `s_1, ..., s_N`. When `N = 0`, the relation is `BbsProof`.
+
+### Presentation Fiat-Shamir Instantiation {#presentation-fiat-shamir}
+
+`CoreProofGen` and `CoreProofVerify` use:
+
+```
+tag = I2OSP(length(api_id), 8) || api_id
+      || "BLINDPROOF_CMPT-with-sigma-proofs_Shake128_BLS12381-"
+      || I2OSP(length(ph), 8) || ph
+```
+
+The proof encodes `(Abar, Bbar, D, C_1, ..., C_N)` followed by the NARG string. Its length is `(3 + N) * octet_point_length + (4 + U + N) * octet_scalar_length` octets.
+
 ### Core Proof Generation
-
-The Proof Generation with extension, combines the BBS Proof Generation operations (i.e., `BBS.ProofInit` and `BBS.ProofFinalize`) with a proof of correctness of commitments over some of the signed messages. The commitments proof of correctness will similarly constitute of a initialization and finalization phase. The two proof protocols will use a common challenge, returned by the `ProofChallengeCalculate` operation described in (#proof-challenge-calculation). The result of the commitments proof of correctness initialization process will be an object of the following form
-
-```
-CommitmentInitRes = {
-  commitments: (REQUIRED) Array of points in G1,
-  commitments_proofs: (REQUIRED) Array of points in G1,
-  commitment_indexes: (REQUIRED) Array of numbers
-}
-```
-
-<!--Need to enhance to return information use for externally defined ZKPs.-->
-
-Following, we describe the Proof Generation Procedure.
-
 
 ```
 [proof, add_zkp_info] = CoreProofGen(PK, signature, generators,
@@ -861,6 +915,8 @@ Inputs:
 
 Parameters:
 
+- P1, fixed point of G1, defined by the ciphersuite.
+- rng, a cryptographically secure random number generator.
 - Y_0 and Y_1, fixed points of G1 computed as
   (Y_0, Y_1) = BBS.create_generators(2, "COM_DIS_" || api_id)
 
@@ -876,75 +932,56 @@ Deserialization:
 1. signature_result = BBS.octets_to_signature(signature)
 2. if signature_result is INVALID, return INVALID
 3. (A, e) = signature_result
-
-4.  L = length(messages)
-5. if commitment_indexes is not a strictly ascending list of integers
+4. L = length(messages)
+5. if length(generators) != L + 1, return INVALID
+6. (Q_1, G_1, ..., G_L) = generators
+7. if commitment_indexes is not a strictly ascending list of integers
     in 0..L - 1, return INVALID
-6. if disclosed_indexes is not a strictly ascending list of integers
+8. if disclosed_indexes is not a strictly ascending list of integers
     in 0..L - 1, return INVALID
-7. if disclosed_indexes and commitment_indexes are not disjoint,
+9. if disclosed_indexes and commitment_indexes are not disjoint,
     return INVALID
-8.  N = length(commitment_indexes)
-9.  R = length(disclosed_indexes)
-10. U = L - R
-11. (i1, ..., iR) = disclosed_indexes
-12. disclosed_messages = (messages[i1], ..., messages[iR])
-13. undisclosed_indexes = (0, 1, ..., L - 1) \ disclosed_indexes
-14. (j1, ..., jU) = undisclosed_indexes
-15. undisclosed_messages = (messages[j1], ..., messages[jU])
+10. N = length(commitment_indexes)
+11. R = length(disclosed_indexes)
+12. U = L - R
+13. (i1, ..., iR) = disclosed_indexes
+14. (c1, ..., cN) = commitment_indexes
+15. (j1, ..., jU) = (0, 1, ..., L - 1) \ disclosed_indexes
 
 Procedure:
 
-//  Get all needed random scalars at once
-1.  all_random_scalars = BBS.calculate_random_scalars(5 + U + 2*N)
-2.  (r1, r2, e~, r1~, r3~, m~_j1, ..., m~_jU, s_1, ..., s_N,
-                            s~_1, ..., s~_N) = all_random_scalars
-3.  init_random_scalars = (r1, r2, e~, r1~, r3~, m~_j1, ..., m~_jU)
+1. domain = BBS.calculate_domain(PK, (Q_1, G_1, ..., G_L),
+                                                        header, api_id)
+2. B = P1 + domain * Q_1 + messages[0] * G_1 + ...
+                                           + messages[L-1] * G_L
+3. (r1, r2) = BBS.calculate_random_scalars(2)
+4. if r2 == 0, return INVALID
+5. r3 = r2^(-1) (mod r)
+6. D = B * r2
+7. Abar = A * (r1 * r2)
+8. Bbar = D * r1 - Abar * e
+9. for P in (Abar, Bbar, D),
+                              if P == Identity_G1, return INVALID
 
-4.  init_res = BBS.ProofInit(PK,
-                             signature_result,
-                             generators,
-                             init_random_scalars,
-                             header,
-                             messages,
-                             undisclosed_indexes,
-                             api_id)
-5.  if init_res is INVALID, return INVALID
-
-
-// Calculate the commitments and initiate the correctness proof
-
-6.  for i in (1, 2, ..., N):
-7.      idx = commitment_indexes[i]
-8.      C_i = Y_0 * s_i + Y_1 * messages[idx]
-9.      let k be the integer such that j_k == idx
-10.     C~_i = Y_0 * s~_i + Y_1 * m~_k
-
-11. commitment_init_res = {commitments: (C_1, ..., C_N),
-                           commitments_proofs: (C~_1, ...,C~_N),
-                           commitment_indexes: commitment_indexes}
-
-12. challenge = ProofChallengeCalculate(init_res, commitment_init_res,
-                                        disclosed_messages, disclosed_indexes,
-                                        ph, api_id)
-13. if challenge is INVALID, return INVALID
-
-14. bbs_proof = BBS.ProofFinalize(init_res,
-                                  challenge,
-                                  e,
-                                  init_random_scalars,
-                                  undisclosed_messages)
-
-// Finalize the commitment correctness proof
-15. for i in (1, 2, ..., N): s^_i =  s~_i + challenge * s_i
-16. commitments_proof = ((C_1, ..., C_N), (s^_1, ..., s^_N))
-
-17. proof = proof_to_octets(bbs_proof, commitments_proof)
-18. add_zkp_info = {committed_message_scalars:
-                       (messages[commitment_indexes[1]], ...,
-                        messages[commitment_indexes[N]]),
+10. (s_1, ..., s_N) = BBS.calculate_random_scalars(N)
+11. for h in (1, ..., N):
+      C_h = s_h * Y_0 + messages[c_h] * Y_1
+      if C_h == Identity_G1, return INVALID
+12. instance = BbsProofWithCommitments(
+                    domain, messages[i1], ..., messages[iR],
+                    P1, Q_1, G_(i1+1), ..., G_(iR+1),
+                    G_(j1+1), ..., G_(jU+1),
+                    Abar, Bbar, D, Y_0, Y_1, C_1, ..., C_N),
+                omitting Y_0 and Y_1 if N = 0
+13. if ValidateInstance(instance) fails, return INVALID
+14. witness = (e, r1, r3, messages[j1], ..., messages[jU],
+                                                       s_1, ..., s_N)
+15. narg_string = ProveCompact(tag, instance, witness, rng)
+16. proof = proof_to_octets(Abar, Bbar, D, (C_1, ..., C_N), narg_string)
+17. add_zkp_info = {committed_message_scalars:
+                                   (messages[c1], ..., messages[cN]),
                     commitment_rands: (s_1, ..., s_N)}
-19. return [proof, add_zkp_info]
+18. return [proof, add_zkp_info]
 ```
 
 ### Core Proof Verification
@@ -983,6 +1020,7 @@ Inputs:
 
 Parameters:
 
+- P1, fixed point of G1, defined by the ciphersuite.
 - Y_0 and Y_1, fixed points of G1 computed as (Y_0, Y_1) = BBS.create_generators(2, "COM_DIS_" || api_id)
 - BP2, fixed point of G2, defined by the ciphersuite.
 
@@ -992,64 +1030,45 @@ Outputs:
 
 Deserialization:
 
-1.  W = BBS.octets_to_pubkey(PK)
-2.  if W is INVALID, return INVALID
-
-3.  proof_res = octets_to_proof(proof, length(commitment_indexes))
-4.  if proof_res is INVALID, return INVALID
-5.  (bbs_proof_res, commitments_proof_res) = proof_res
-
-6.  (Abar, Bbar, D, e^, r1^, r3^, hats, cp) = bbs_proof_res
-7.  (commitments, commitments_proof) = commitments_proof_res
-
-8.  N = length(commitments)
-9.  if length(commitments_proof) != N, return INVALID
-10. if length(commitment_indexes) != N, return INVALID
-11. U = length(hats)
-12. R = length(disclosed_indexes)
-13. if length(disclosed_messages) != R, return INVALID
-14. L = R + U
-
-15. if commitment_indexes is not a strictly ascending list of integers
+1. W = BBS.octets_to_pubkey(PK)
+2. if W is INVALID, return INVALID
+3. L = length(generators) - 1
+4. if L < 0, return INVALID
+5. (Q_1, G_1, ..., G_L) = generators
+6. N = length(commitment_indexes)
+7. R = length(disclosed_indexes)
+8. if length(disclosed_messages) != R, return INVALID
+9. if commitment_indexes is not a strictly ascending list of integers
     in 0..L - 1, return INVALID
-
-16. if disclosed_indexes is not a strictly ascending list of integers
+10. if disclosed_indexes is not a strictly ascending list of integers
     in 0..L - 1, return INVALID
-
-17. if disclosed_indexes and commitment_indexes are not disjoint,
+11. if disclosed_indexes and commitment_indexes are not disjoint,
     return INVALID
-
-18. undisclosed_indexes = (0, 1, ..., L - 1) \ disclosed_indexes
-19. (j1, ..., jU) = undisclosed_indexes
-20. (m^_j1, ..., m^_jU) = hats
-21. (C_1, ... C_N) = commitments
-22. (s^_1, ..., s^_N) = commitments_proof
+12. U = L - R
+13. (i1, ..., iR) = disclosed_indexes
+14. (c1, ..., cN) = commitment_indexes
+15. (j1, ..., jU) = (0, 1, ..., L - 1) \ disclosed_indexes
+16. (msg_i1, ..., msg_iR) = disclosed_messages
+17. proof_res = octets_to_proof(proof, U, N)
+18. if proof_res is INVALID, return INVALID
+19. (Abar, Bbar, D, commitments, narg_string) = proof_res
+20. (C_1, ..., C_N) = commitments
 
 Procedure:
 
-1.  init_res = BBS.ProofVerifyInit(PK, bbs_proof_res, generators, header,
-                                                   disclosed_messages,
-                                                   disclosed_indexes,
-                                                   api_id)
-2.  if init_res is INVALID, return INVALID
-
-3.  for i in (1, 2, ..., N):
-4.      idx = commitment_indexes[i]
-5.      let k be the integer such that j_k == idx
-6.      C^_i = Y_0 * s^_i + Y_1 * m^_k - C_i * cp
-
-7.  commitment_init_res = {commitments: (C_1, ..., C_N),
-                           commitments_proofs: (C^_1, ...,C^_N),
-                           commitment_indexes: commitment_indexes}
-
-8.  challenge = ProofChallengeCalculate(init_res, commitment_init_res,
-                                        disclosed_messages, disclosed_indexes,
-                                        ph, api_id)
-9.  if challenge is INVALID, return INVALID
-
-10. if cp != challenge, return INVALID
-11. if e(Abar, W) * e(Bbar, -BP2) != Identity_GT, return INVALID
-12. return VALID
+1. domain = BBS.calculate_domain(PK, (Q_1, G_1, ..., G_L),
+                                                        header, api_id)
+2. instance = BbsProofWithCommitments(
+                    domain, msg_i1, ..., msg_iR,
+                    P1, Q_1, G_(i1+1), ..., G_(iR+1),
+                    G_(j1+1), ..., G_(jU+1),
+                    Abar, Bbar, D, Y_0, Y_1, C_1, ..., C_N),
+                omitting Y_0 and Y_1 if N = 0
+3. if ValidateInstance(instance) fails, return INVALID
+4. if VerifyCompact(tag, instance, narg_string) fails or is false,
+                                                     return INVALID
+5. if e(Abar, W) * e(Bbar, -BP2) != Identity_GT, return INVALID
+6. return VALID
 ```
 
 # Utilities
@@ -1158,120 +1177,11 @@ Deserialization:
 
 Procedure:
 
-1. domain = BBS.calculate_domain(PK, Q_1, (H_1, ..., H_L, Q_2, J_1, ..., J_M),
+1. domain = BBS.calculate_domain(PK, (Q_1, H_1, ..., H_L, Q_2, J_1, ..., J_M),
                                                          header, api_id)
 2. B = P1 + Q_1 * domain + H_1 * msg_1 + ... + H_L * msg_L + commitment
 3. if B is Identity_G1, return INVALID
 4. return (B)
-```
-
-## Blind Challenge Calculation
-
-```
-challenge = calculate_blind_challenge(C, Cbar, generators, api_id)
-
-Inputs:
-
-- C (REQUIRED), a point of G1.
-- Cbar (REQUIRED), a point of G1.
-- generators (REQUIRED), an array of points from G1, of length at
-                         least 1.
-- api_id (OPTIONAL), octet string. If not supplied it defaults to the
-                     empty octet string ("").
-
-Definition:
-
-- blind_challenge_dst, an octet string representing the domain
-                       separation tag: api_id || "H2S_" where "H2S_" is
-                       an ASCII string composed of 4 bytes.
-
-Deserialization:
-
-1. if length(generators) == 0, return INVALID
-2. M = length(generators) - 1
-
-Procedure:
-
-1. c_arr = (M)
-2. c_arr.append(generators)
-3. c_octs = BBS.serialize(c_arr.append(C, Cbar))
-4. return BBS.hash_to_scalar(c_octs, blind_challenge_dst)
-```
-
-## Proof Challenge Calculation
-
-```
-challenge = ProofChallengeCalculate(init_res, commitment_init_res,
-                                    disclosed_messages, disclosed_indexes,
-                                    ph, api_id)
-
-Inputs:
-- init_res (REQUIRED), a ProofInitRes object representing the value
-                       returned after initializing the proof generation
-                       or verification operations.
-- commitment_init_res (REQUIRED), a CommitmentInitRes representing the value
-                                 returned after initializing the commitments
-                                 proof of correctness generation or
-                                 verification.
-- disclosed_messages (OPTIONAL), a vector of scalars representing the
-                                 messages. If not supplied, it defaults
-                                 to the empty array ("()").
-- disclosed_indexes (OPTIONAL), vector of non-negative integers in
-                                ascending order. Indexes of disclosed
-                                messages. If not supplied, it defaults
-                                to the empty array ("()").
-- ph (OPTIONAL), an octet string. If not supplied, it must default to
-                 the empty octet string ("").
-- api_id (OPTIONAL), an octet string. If not supplied it defaults to the
-                     empty octet string ("").
-
-Outputs:
-
-- challenge, a scalar.
-
-Definitions:
-
-1. hash_to_scalar_dst, an octet string representing the domain
-                       separation tag: api_id || "H2S_" where "H2S_" is
-                       an ASCII string comprised of 4 bytes.
-
-Deserialization:
-
-1.  (Abar, Bbar, D, T1, T2, domain) = (init_res.Abar,
-                                       init_res.Bbar,
-                                       init_res.D,
-                                       init_res.T1,
-                                       init_res.T2,
-                                       init_res.domain)
-
-2.  R = length(disclosed_indexes)
-3.  (i1, ..., iR) = disclosed_indexes
-4. if length(disclosed_messages) != R, return INVALID
-5.  (msg_i1, ..., msg_iR) = disclosed_messages
-
-6.  N = length(commitment_init_res.commitments)
-7.  if length(commitment_init_res.commitments_proofs) != N, return INVALID
-8.  if length(commitment_init_res.commitment_indexes) != N, return INVALID
-9.  (C_1, ..., C_N) = commitment_init_res.commitments
-10. (C~_1, ...,C~_N) = commitment_init_res.commitments_proofs
-11. (ci_1, ..., ci_N) = commitment_init_res.commitment_indexes
-
-ABORT if:
-
-1. R > 2^64 - 1
-2. length(ph) > 2^64 - 1
-
-Procedure:
-
-1. c_arr = (R, i1, msg_i1, i2, msg_i2, ..., iR, msg_iR, Abar, Bbar,
-                                                      D, T1, T2, domain)
-2. c_octs = BBS.serialize(c_arr)
-
-3. commitment_arr = (N, ci_1, C_1, C~_1, ..., ci_N, C_N, C~_N)
-4. c_octs = c_octs || BBS.serialize(commitment_arr)
-
-5. c_octs = c_octs || I2OSP(length(ph), 8) || ph
-6. return BBS.hash_to_scalar(c_octs, hash_to_scalar_dst)
 ```
 
 ## Serialize
@@ -1279,13 +1189,14 @@ Procedure:
 ### Commitment with Proof to Octets
 
 ```
-commitment_octets = commitment_with_proof_to_octets(commitment, proof)
+commitment_octets = commitment_with_proof_to_octets(commitment,
+                                                    narg_string)
 
 Inputs:
 
 - commitment (REQUIRED), a point of G1.
-- proof (REQUIRED), a vector comprising of a scalar, a possibly empty
-                    vector of scalars and another scalar in that order.
+- narg_string (REQUIRED), an octet string, representing a compact NARG
+                          string.
 
 Outputs:
 
@@ -1293,12 +1204,9 @@ Outputs:
 
 Procedure:
 
-1. commitment_octs = BBS.serialize((commitment))
+1. commitment_octs = Group.serialize((commitment))
 2. if commitment_octs is INVALID, return INVALID
-3. (s^, (m^_1, ..., m^_M), challenge) = proof
-4. proof_octs = BBS.serialize((s^, m^_1, ..., m^_M, challenge))
-5. if proof_octs is INVALID, return INVALID
-6. return commitment_octs || proof_octs
+3. return commitment_octs || narg_string
 ```
 
 ### Octets to Commitment with Proof
@@ -1309,7 +1217,8 @@ commitment = octets_to_commitment_with_proof(commitment_octs)
 Inputs:
 
 - commitment_octs (REQUIRED), an octet string in the form outputted from
-                              the commitment_to_octets operation.
+                              the commitment_with_proof_to_octets
+                              operation.
 
 Parameters:
 
@@ -1322,47 +1231,36 @@ Parameters:
 
 Outputs:
 
-- commitment, a commitment in the form (C, proof), where C a point of G1
-              and a proof vector comprising of a scalar, a possibly
-              empty vector of scalars and another scalar in that order.
+- commitment, a commitment in the form (C, narg_string), where C a point
+              of G1 and narg_string an octet string, representing a
+              compact NARG string.
 
 Procedure:
 
-1.  commitment_len_floor = octet_point_length + 2 * octet_scalar_length
-2.  if length(commitment_octs) < commitment_len_floor, return INVALID
+1. commitment_len_floor = octet_point_length + 2 * octet_scalar_length
+2. if length(commitment_octs) < commitment_len_floor, return INVALID
 
-3.  C_octets = commitment_octs[0..(octet_point_length - 1)]
-4.  C = octets_to_point_E1(C_octets)
-5.  if C is INVALID, return INVALID
-6.  if C == Identity_G1, return INVALID
-7.  if subgroup_check_G1(C) returns INVALID, return INVALID
+3. C_octets = commitment_octs[0..(octet_point_length - 1)]
+4. points = Group.deserialize(C_octets)
+5. if points is INVALID, return INVALID
+6. (C) = points
+7. if C == Identity_G1, return INVALID
 
-8.  j = 0
-9.  index = octet_point_length
-10. while index < length(commitment_octs):
-11.     end_index = index + octet_scalar_length - 1
-12.     s_j = OS2IP(commitment_octs[index, ..., end_index])
-13.     if s_j = 0 or if s_j >= r, return INVALID
-14.     index += octet_scalar_length
-15.     j += 1
-
-16. if index != length(commitment_octs), return INVALID
-17. if j < 2, return INVALID
-18. msg_commitments = ()
-19. if j >= 3, set msg_commitments = (s_1, ..., s_(j-2))
-20. return (C, (s_0, msg_commitments, s_(j-1)))
+8. narg_string = commitment_octs[octet_point_length..
+                                        (length(commitment_octs) - 1)]
+9. return (C, narg_string)
 ```
 
 ### Proof to Octets
 
 ```
-proof_octets = proof_to_octets(bbs_proof_octs, commitments_proof)
+proof_octets = proof_to_octets(Abar, Bbar, D, commitments, narg_string)
 
 Inputs:
 
-- bbs_proof_octs (REQUIRED), an octet string.
-- commitments_proof (REQUIRED), a tuple with two arrays, the first with
-                                points in G1 and the second with Scalars
+- Abar, Bbar, D (REQUIRED), points of G1.
+- commitments (REQUIRED), a vector of points of G1.
+- narg_string (REQUIRED), the compact NARG string.
 
 Outputs:
 
@@ -1370,81 +1268,40 @@ Outputs:
 
 Procedure:
 
-1. (C, s^) = commitments_proof
-2. oct = I2OSP(length(bbs_proof_octs), 8) || bbs_proof_octs ||
-            BBS.serialize(C.append(s^))
-3. return oct
-
+1. return Group.serialize((Abar, Bbar, D).append(commitments))
+                                                        || narg_string
 ```
 
 ### Octets to Proof
 
-The `octets_to_proof` procedure, on input an octet string will return a BBS proof with commitments proof comprised from the following elements
-
-1. A BBS Proof
-2. A tuple with two arrays. One array of points in G1, corresponding to the message commitments and one array with scalars, corresponding to the proof of correctness of the previous commitments.
-
 ```
-proof = octets_to_proof(proof_octets, commitments_count)
+proof = octets_to_proof(proof_octets, U, N)
 
-- proof_octets (REQUIRED), an octet string of the form outputted from
-                           the proof_to_octets operation.
-- commitments_count (REQUIRED), the number of committed disclosures in
-                            the proof.
+Inputs:
+
+- proof_octets (REQUIRED), an octet string.
+- U (REQUIRED), the non-negative number of undisclosed messages.
+- N (REQUIRED), the non-negative number of disclosed commitments.
 
 Parameters:
 
-- int_octet_length = 8. The number of octets of encoded integers.
-- r, non-negative integer. The prime order of the G1 and G2 groups,
-      defined by the ciphersuite.
-- octet_scalar_length, non-negative integer. The length of a scalar
-                       octet representation, defined by the ciphersuite.
-- octet_point_length, non-negative integer. The length of a point in G1
-                      octet representation, defined by the ciphersuite.
-- subgroup_check_G1, operation that on input a point P returns VALID if
-                     P is a valid point of the G1 subgroup, otherwise it
-                     returns INVALID (see (#notation)).
+- (octet_point_length, octet_scalar_length), defined by the ciphersuite.
 
 Outputs:
 
-- proof, a proof value in the form described above or INVALID
+- (Abar, Bbar, D, commitments, narg_string), or INVALID.
 
 Procedure:
 
-1.  sidx = 0
-2.  eidx = int_octet_length - 1
-3.  if length(proof_octets) < eidx + 1, return INVALID
-4.  bbs_proof_len = OS2IP(proof_octets[sidx, ..., eidx])
-
-5.  sidx = eidx + 1
-6.  eidx = sidx + bbs_proof_len - 1
-7.  if length(proof_octets) < eidx + 1, return INVALID
-8.  bbs_proof_octs = proof_octets[sidx, ..., eidx]
-9.  bbs_proof = BBS.octets_to_proof(bbs_proof_octs)
-10. if bbs_proof is INVALID, return INVALID
-
-// Deserialize commitments_proof
-11. N  = commitments_count
-12. len_floor = eidx + 1 + N * (octet_point_length + octet_scalar_length)
-13. if length(proof_octets) < len_floor, return INVALID
-
-14. for i in (1..N)
-15.     sidx = eidx + 1
-16.     eidx = sidx + octet_point_length - 1
-17.     C_i = BBS.octets_to_point_E1(proof_octets[sidx, ..., eidx])
-18.     if C_i is INVALID or Identity_G1, return INVALID
-19.     if subgroup_check_G1(C_i) returns INVALID, return INVALID
-
-20. for i in (1..N)
-21.     sidx = eidx + 1
-22.     eidx = sidx + octet_scalar_length - 1
-23.     s_i = OS2IP(proof_octets[sidx, ..., eidx])
-24.     if s_i = 0 or if s_i >= r, return INVALID
-
-25. commitments_proof = ((C_1, ..., C_N), (s_1, ..., s_N))
-
-26. if length(proof_octets) not equal to eidx + 1, return INVALID
-37. return (bbs_proof, commitments_proof)
+1. if length(proof_octets) != (3 + N) * octet_point_length
+                  + (4 + U + N) * octet_scalar_length, return INVALID
+2. offset = (3 + N) * octet_point_length
+3. points = Group.deserialize(proof_octets[0..offset-1])
+4. if points is INVALID, return INVALID
+5. for P in points, if P == Identity_G1, return INVALID
+6. (Abar, Bbar, D, C_1, ..., C_N) = points
+7. narg_string = proof_octets[offset..length(proof_octets)-1]
+8. return (Abar, Bbar, D, (C_1, ..., C_N), narg_string)
 ```
 
 # Privacy Considerations
@@ -1480,6 +1337,12 @@ One natural use case for the blind signatures extension of the BBS scheme is key
 This document uses the `BBS_BLS12381G1_XOF:SHAKE-256_SSWU_RO_` and `BBS_BLS12381G1_XMD:SHA-256_SSWU_RO_` defined in [@!I-D.irtf-cfrg-bbs-signatures, section 7.2.1] and [@!I-D.irtf-cfrg-bbs-signatures, section 7.2.2] correspondingly.
 
 # Test Vectors
+
+Messages are `[flag, value]` pairs with `HASH` or `RAW` flags and hex-encoded values. Disclosures are `DISCLOSE`, `HIDE`, or `COMMIT`.
+
+The signature randomizers (`r1`, `r2`), issuance blinding factor, and committed-disclosure blinding scalars retain the mocked BBS randomness determined by the supplied seed and dst. Sigma proof nonces instead use the seeded test PRNG of [@!I-D.irtf-cfrg-sigma-protocols], initialized with the per-vector `nonceTag` below. The nonce order is the combined relation's witness order. For issuance, `s_tilde` is first, followed by `m_tildes`. For presentations, the order is `e_Tilde`, `r1_Tilde`, `r3_Tilde`, the hidden-message nonces, and the committed-disclosure blinding nonces.
+
+To replay the retained BBS randomness, the test harness makes one call to the BBS mocked sampler with the recorded `count`, `SEED`, and `DST`; it does not restart the mocked sampler for each sampling call in the production algorithm. For a presentation this legacy batch contains `5 + U + 2*N` scalars: use entries `0` and `1` for `r1` and `r2`, and entries `[5+U, 5+U+N)` for `s_1, ..., s_N`. For issuance, the legacy batch contains `M + 2` scalars, where `M` includes all committed message scalars and any prover pseudonym secrets; use entry `0` as `secret_prover_blind`. The other legacy entries are unused. All Sigma nonces are drawn from the separate `nonceTag` stream. This adapter applies only to deterministic test-vector generation.
 
 ## BLS12-381-SHA-256
 
@@ -1546,6 +1409,7 @@ Trace:
 s_tilde = {{ $commitmentFixtures.bls12-381-sha-256.commit001.trace.random_scalars.s_tilde }}
 m_tildes = {{ $commitmentFixtures.bls12-381-sha-256.commit001.trace.random_scalars.m_tildes }}
 
+nonceTag = {{ $commitmentFixtures.bls12-381-sha-256.commit001.mockRngParameters.commit.nonceTag }}
 commitmentWithProof = {{ $commitmentFixtures.bls12-381-sha-256.commit001.commitmentWithProof }}
 ```
 
@@ -1560,6 +1424,7 @@ Trace:
 s_tilde = {{ $commitmentFixtures.bls12-381-sha-256.commit002.trace.random_scalars.s_tilde }}
 m_tildes = {{ $commitmentFixtures.bls12-381-sha-256.commit002.trace.random_scalars.m_tildes }}
 
+nonceTag = {{ $commitmentFixtures.bls12-381-sha-256.commit002.mockRngParameters.commit.nonceTag }}
 commitmentWithProof = {{ $commitmentFixtures.bls12-381-sha-256.commit002.commitmentWithProof }}
 ```
 
@@ -1747,6 +1612,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof001.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof001.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof001.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof001.proof }}
 ```
 
@@ -1795,6 +1661,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof002.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof002.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof002.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof002.proof }}
 ```
 
@@ -1843,6 +1710,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof003.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof003.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof003.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof003.proof }}
 ```
 
@@ -1893,6 +1761,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof004.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof004.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof004.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof004.proof }}
 ```
 
@@ -1935,6 +1804,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof005.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof005.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof005.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof005.proof }}
 ```
 
@@ -1983,6 +1853,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof006.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof006.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof006.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof006.proof }}
 ```
 
@@ -2015,6 +1886,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof007.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof007.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof007.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof007.proof }}
 ```
 
@@ -2044,6 +1916,7 @@ blindMessageDisclosures  = null
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof008.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof008.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof008.proof }}
 ```
 
@@ -2092,6 +1965,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof009.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof009.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof009.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof009.proof }}
 ```
 
@@ -2140,6 +2014,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof010.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof010.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof010.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof010.proof }}
 ```
 
@@ -2188,6 +2063,7 @@ challenge = {{ $proofFixtures.bls12-381-sha-256.proof011.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-sha-256.proof011.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof011.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof011.proof }}
 ```
 
@@ -2223,7 +2099,7 @@ H_9 = {{ $generatorFixtures.bls12-381-shake-256.generators.MsgGenerators[9] }}
 api_id = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.api_id }}
 
 P1 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.P1 }}
-Q_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.Q1 }}
+Q_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.Q2 }}
 
 Blind Generators = {
 
@@ -2256,6 +2132,7 @@ Trace:
 s_tilde = {{ $commitmentFixtures.bls12-381-shake-256.commit001.trace.random_scalars.s_tilde }}
 m_tildes = {{ $commitmentFixtures.bls12-381-shake-256.commit001.trace.random_scalars.m_tildes }}
 
+nonceTag = {{ $commitmentFixtures.bls12-381-shake-256.commit001.mockRngParameters.commit.nonceTag }}
 commitmentWithProof = {{ $commitmentFixtures.bls12-381-shake-256.commit001.commitmentWithProof }}
 ```
 
@@ -2270,6 +2147,7 @@ Trace:
 s_tilde = {{ $commitmentFixtures.bls12-381-shake-256.commit001.trace.random_scalars.s_tilde }}
 m_tildes = {{ $commitmentFixtures.bls12-381-shake-256.commit001.trace.random_scalars.m_tildes }}
 
+nonceTag = {{ $commitmentFixtures.bls12-381-shake-256.commit002.mockRngParameters.commit.nonceTag }}
 commitmentWithProof = {{ $commitmentFixtures.bls12-381-shake-256.commit002.commitmentWithProof }}
 ```
 
@@ -2458,6 +2336,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof001.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof001.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof001.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof001.proof }}
 ```
 
@@ -2506,6 +2385,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof002.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof002.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof002.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof002.proof }}
 ```
 
@@ -2554,6 +2434,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof003.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof003.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof003.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof003.proof }}
 ```
 
@@ -2604,6 +2485,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof004.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof004.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof004.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof004.proof }}
 ```
 
@@ -2646,6 +2528,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof005.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof005.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof005.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof005.proof }}
 ```
 
@@ -2694,6 +2577,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof006.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof006.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof006.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof006.proof }}
 ```
 
@@ -2726,6 +2610,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof007.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof007.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof007.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof007.proof }}
 ```
 
@@ -2755,6 +2640,7 @@ blindMessageDisclosures  = null
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof008.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof008.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof008.proof }}
 ```
 
@@ -2803,6 +2689,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof009.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof009.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof009.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof009.proof }}
 ```
 
@@ -2851,6 +2738,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof010.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof010.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof010.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof010.proof }}
 ```
 
@@ -2899,6 +2787,7 @@ challenge = {{ $proofFixtures.bls12-381-shake-256.proof011.trace.challenge }}
 
 L = {{ $proofFixtures.bls12-381-shake-256.proof011.L }}
 
+nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof011.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof011.proof }}
 ```
 
