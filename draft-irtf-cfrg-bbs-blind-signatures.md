@@ -347,8 +347,8 @@ Deserialization:
 // if any.
 2. M = length(commitment_with_proof)
 3. if M != 0, M = M - octet_point_length - 2 * octet_scalar_length
-4. M = M / octet_scalar_length
-5. if M < 0, return INVALID
+4. if M < 0 or M mod octet_scalar_length != 0, return INVALID
+5. M = M / octet_scalar_length
 
 Procedure:
 
@@ -1059,7 +1059,7 @@ Procedure:
 The `messages_to_scalars` operation is used to map a list of messages to their respective scalar values, which are required by the Blind BBS Signatures Interface in (#blind-bbs-signatures-interface). To accommodate additional ZKPs via the committed disclosure mechanism some messages may be treated as "raw" scalar values and others may be  "hashed". Each raw message value has a corresponding flag to indicate how it should be processed by this operation.
 
 ```
-msg_scalar = messages_to_scalars(messages, api_id)
+msg_scalars = messages_to_scalars(messages, api_id)
 
 Inputs:
 
@@ -1070,9 +1070,13 @@ Inputs:
 - api_id (OPTIONAL), octet string. If not supplied it defaults to the
                      empty octet string ("").
 
+Parameters:
+
+- r, the scalar-field order defined by the ciphersuite.
+
 Outputs:
 
-- msg_scalars, a list of scalars.
+- msg_scalars, a list of scalars; or INVALID.
 
 Definitions:
 
@@ -1087,13 +1091,16 @@ ABORT if:
 
 Procedure:
 
-1. L =  length(messages)
+1. L = length(messages)
 2. for i in (1, ..., L):
-3.     if (messages[i].flag == "RAW")
-4.        msg_scalar_i = OS2IP(messages[i].value)
-5.      if (messages[i].flag == "HASH")
-6.        msg_scalar_i = BBS.hash_to_scalar(messages[i].value, map_dst)
-7. return (msg_scalar_1, ..., msg_scalar_L)
+3.     message = messages[i-1]
+4.     if message.flag == "RAW":
+5.         msg_scalar_i = OS2IP(message.value)
+6.         if msg_scalar_i >= r, return INVALID
+7.     else if message.flag == "HASH":
+8.         msg_scalar_i = BBS.hash_to_scalar(message.value, map_dst)
+9.     else: return INVALID
+10. return (msg_scalar_1, ..., msg_scalar_L)
 ```
 
 The `MAP_TO_SCALAR_ID` of the above operation is defines as,
@@ -1510,11 +1517,11 @@ Q_2 = {{ $generatorFixtures.bls12-381-sha-256.blindGenerators.Q2 }}
 
 Blind Generators = {
 
-J_0 = {{ $generatorFixtures.bls12-381-sha-256.blindGenerators.MsgGenerators[0] }}
-J_1 = {{ $generatorFixtures.bls12-381-sha-256.blindGenerators.MsgGenerators[1] }}
-J_2 = {{ $generatorFixtures.bls12-381-sha-256.blindGenerators.MsgGenerators[2] }}
-J_3 = {{ $generatorFixtures.bls12-381-sha-256.blindGenerators.MsgGenerators[3] }}
-J_4 = {{ $generatorFixtures.bls12-381-sha-256.blindGenerators.MsgGenerators[4] }}
+J_1 = {{ $generatorFixtures.bls12-381-sha-256.blindGenerators.MsgGenerators[0] }}
+J_2 = {{ $generatorFixtures.bls12-381-sha-256.blindGenerators.MsgGenerators[1] }}
+J_3 = {{ $generatorFixtures.bls12-381-sha-256.blindGenerators.MsgGenerators[2] }}
+J_4 = {{ $generatorFixtures.bls12-381-sha-256.blindGenerators.MsgGenerators[3] }}
+J_5 = {{ $generatorFixtures.bls12-381-sha-256.blindGenerators.MsgGenerators[4] }}
 
 }
 ```
@@ -2216,15 +2223,15 @@ H_9 = {{ $generatorFixtures.bls12-381-shake-256.generators.MsgGenerators[9] }}
 api_id = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.api_id }}
 
 P1 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.P1 }}
-Q1 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.Q1 }}
+Q_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.Q1 }}
 
 Blind Generators = {
 
-J_0 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[0] }}
-J_1 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[1] }}
-J_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[2] }}
-J_3 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[3] }}
-J_4 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[4] }}
+J_1 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[0] }}
+J_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[1] }}
+J_3 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[2] }}
+J_4 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[3] }}
+J_5 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[4] }}
 
 }
 ```
@@ -2276,11 +2283,11 @@ Q_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.Q2 }}
 
 Blind Generators = {
 
-J_0 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[0] }}
-J_1 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[1] }}
-J_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[2] }}
-J_3 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[3] }}
-J_4 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[4] }}
+J_1 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[0] }}
+J_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[1] }}
+J_3 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[2] }}
+J_4 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[3] }}
+J_5 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[4] }}
 
 }
 ```
