@@ -70,61 +70,62 @@ Table of Contents
      1.5.  Notation
    2.  Conventions
    3.  BBS Signature Scheme Operations
-   4.  Scheme Definition
-     4.1.  Commitment Operations
-       4.1.1.  Commitment Computation
-       4.1.2.  Commitment Validation and Deserialization
-     4.2.  Blind BBS Signatures Interface
-       4.2.1.  Blind Signature Generation
-       4.2.2.  Blind Signature Verification
-       4.2.3.  Proof Generation
-       4.2.4.  Proof Verification
-     4.3.  Core Operations
-       4.3.1.  Commitment Proof Relation
-       4.3.2.  Commitment Fiat-Shamir Instantiation
-       4.3.3.  Core Commitment Computation
-       4.3.4.  Core Commitment Verification
-       4.3.5.  Finalize Blind Sign
-       4.3.6.  Core BBS Proof Relation
-       4.3.7.  Presentation Proof Relation
-       4.3.8.  Presentation Fiat-Shamir Instantiation
-       4.3.9.  Core Proof Generation
-       4.3.10. Core Proof Verification
-   5.  Utilities
-     5.1.  Messages to Scalars
-     5.2.  Calculate B value
-     5.3.  Serialize
-       5.3.1.  Commitment with Proof to Octets
-       5.3.2.  Octets to Commitment with Proof
-       5.3.3.  Proof to Octets
-       5.3.4.  Octets to Proof
-   6.  Privacy Considerations
-     6.1.  Total Number and Index of Committed Messages
-   7.  Application Considerations
-     7.1.  Input Validity Checks
-   8.  Security Considerations
-     8.1.  Prover Blind Factor
-     8.2.  Key Binding
-   9.  Ciphersuites
-   10. Test Vectors
-     10.1.  BLS12-381-SHA-256
-       10.1.1.  Generators
-       10.1.2.  Blind Generators
-       10.1.3.  Blind Commitment
-       10.1.4.  Signature Test Vectors
-       10.1.5.  Proof Test Vectors
-     10.2.  BLS12-381-SHAKE-256
-       10.2.1.  Generators
-       10.2.2.  Blind Generators
-       10.2.3.  Blind Commitment
-       10.2.4.  Blind Generators
-       10.2.5.  Signature Test Vectors
-       10.2.6.  Proof Test Vectors
-   11. IANA Considerations
-   12. References
-     12.1.  Normative References
-     12.2.  Informative References
-   Appendix A.  Document History
+   4.  Sigma Protocol Operations
+   5.  Scheme Definition
+     5.1.  Commitment Operations
+       5.1.1.  Commitment Computation
+       5.1.2.  Commitment Validation and Deserialization
+     5.2.  Blind BBS Signatures Interface
+       5.2.1.  Blind Signature Generation
+       5.2.2.  Blind Signature Verification
+       5.2.3.  Proof Generation
+       5.2.4.  Proof Verification
+     5.3.  Core Operations
+       5.3.1.  Commitment Proof Relation
+       5.3.2.  Commitment Fiat-Shamir Instantiation
+       5.3.3.  Core Commitment Computation
+       5.3.4.  Core Commitment Verification
+       5.3.5.  Finalize Blind Sign
+       5.3.6.  Core BBS Proof Relation
+       5.3.7.  Presentation Proof Relation
+       5.3.8.  Presentation Fiat-Shamir Instantiation
+       5.3.9.  Core Proof Generation
+       5.3.10. Core Proof Verification
+   6.  Utilities
+     6.1.  Messages to Scalars
+     6.2.  Calculate B value
+     6.3.  Serialize
+       6.3.1.  Commitment with Proof to Octets
+       6.3.2.  Octets to Commitment with Proof
+       6.3.3.  Proof to Octets
+       6.3.4.  Octets to Proof
+   7.  Privacy Considerations
+     7.1.  Total Number and Index of Committed Messages
+   8.  Application Considerations
+     8.1.  Input Validity Checks
+   9.  Security Considerations
+     9.1.  Prover Blind Factor
+     9.2.  Key Binding
+   10. Ciphersuites
+   11. Test Vectors
+     11.1.  BLS12-381-SHA-256
+       11.1.1.  Generators
+       11.1.2.  Blind Generators
+       11.1.3.  Blind Commitment
+       11.1.4.  Signature Test Vectors
+       11.1.5.  Proof Test Vectors
+     11.2.  BLS12-381-SHAKE-256
+       11.2.1.  Generators
+       11.2.2.  Blind Generators
+       11.2.3.  Blind Commitment
+       11.2.4.  Signature Test Vectors
+       11.2.5.  Proof Test Vectors
+   12. IANA Considerations
+   13. References
+     13.1.  Normative References
+     13.2.  Informative References
+   Appendix A.  Acknowledgements
+   Appendix B.  Document History
    Authors' Addresses
 
 1.  Introduction
@@ -364,8 +365,8 @@ Table of Contents
    commitment_proof  A zero knowledge proof of correctness of a
       commitment: a proof of knowledge of an opening of the commitment,
       encoded as a compact non-interactive argument (NARG) string of
-      [I-D.irtf-cfrg-sigma-protocols] (see Section 4.3.1 and
-      Section 4.3.2).
+      [I-D.irtf-cfrg-sigma-protocols] (see Section 5.3.1 and
+      Section 5.3.2).
    secret_prover_blind  A random scalar used to blind (i.e., randomize)
       the commitment constructed by the prover.
    signer_blind  A random scalar used by the signer to optionally re-
@@ -426,18 +427,65 @@ Table of Contents
    *  BBS.octets_to_pubkey: Refers to the octets_to_pubkey operation
       defined in Section 4.2.5.6 of [I-D.irtf-cfrg-bbs-signatures].
 
-4.  Scheme Definition
+4.  Sigma Protocol Operations
 
-4.1.  Commitment Operations
+   The commitment proof and the presentation proof are Sigma protocols
+   for linear relations, as defined in [I-D.irtf-cfrg-sigma-protocols],
+   made non-interactive with the Fiat-Shamir transformation of
+   [I-D.irtf-cfrg-fiat-shamir].  All proofs use the compact NARG string
+   format and the sigma-proofs_Shake128_BLS12381 ciphersuite (Section 8
+   of [I-D.irtf-cfrg-sigma-protocols]), for both BBS ciphersuites.
+   Implementations of the BLS12-381-SHA-256 ciphersuite therefore also
+   need SHAKE128.  The operations and definitions used are the
+   following:
 
-4.1.1.  Commitment Computation
+   *  Relation notation (Relation Name(...), Witness:, Equations:) and
+      the AND composition of relations: defined in Section 3.4 of
+      [I-D.irtf-cfrg-sigma-protocols].
+   *  ValidateInstance: defined in Section 3.5 of
+      [I-D.irtf-cfrg-sigma-protocols].
+   *  SerializeLinearRelation: defined in Section 3.6 of
+      [I-D.irtf-cfrg-sigma-protocols].  It is not called directly by
+      this document, but it determines the challenge, since the
+      serialized instance is absorbed by DeriveChallenge.
+   *  DeriveChallenge: defined in Section 5.2 of
+      [I-D.irtf-cfrg-sigma-protocols].  It is called by ProveCompact and
+      VerifyCompact.
+   *  ProveCompact and VerifyCompact: defined in Section 5.5 of
+      [I-D.irtf-cfrg-sigma-protocols].
+   *  Group.serialize and Group.deserialize: defined in Section 2.3.1 of
+      [I-D.irtf-cfrg-sigma-protocols], with the BLS12-381 G1 encoding of
+      Section 8.2.1 of [I-D.irtf-cfrg-sigma-protocols].  Scalars use the
+      encoding of Section 8.2.2 of [I-D.irtf-cfrg-sigma-protocols].
+   *  The tag format: Section 5.1 of [I-D.irtf-cfrg-sigma-protocols].
+      The tags defined in this document carry the CMPT flavor marker and
+      the ciphersuite identifier.
+   *  DeriveSessionID: defined in Section 5.1 of
+      [I-D.irtf-cfrg-fiat-shamir].  It derives the session identifier
+      from a tag.
+   *  The XOF duplex sponge: defined in Section 4.2 of
+      [I-D.irtf-cfrg-fiat-shamir], instantiated with SHAKE128 as in
+      Section 9.1 of [I-D.irtf-cfrg-fiat-shamir].
+   *  For test vectors only: the seeded PRNG of Appendix A.1 of
+      [I-D.irtf-cfrg-sigma-protocols], initialized with each vector's
+      nonceTag (see Section 11).
+
+   This document is aligned with draft-irtf-cfrg-sigma-protocols-04 and
+   draft-irtf-cfrg-fiat-shamir-04.  The test vectors depend on the exact
+   instance serialization and duplex sponge of those versions.
+
+5.  Scheme Definition
+
+5.1.  Commitment Operations
+
+5.1.1.  Commitment Computation
 
    This operation is used by the Prover to create a commitment to a set
    of messages (committed_messages), that they intend to include in the
    blind signature.  Note that this operation returns both the
    serialized combination of the commitment and its proof of correctness
    (commitment_with_proof, a Sigma proof for the relation of
-   Section 4.3.1, computed as described in Section 4.3.3), as well as
+   Section 5.3.1, computed as described in Section 5.3.3), as well as
    the random scalar used to blind the commitment (secret_prover_blind).
 
 (commitment_with_proof, secret_prover_blind) = Commit(
@@ -473,10 +521,10 @@ Procedure:
 3. return CoreCommit(blind_generators,
                              committed_message_scalars, api_id)
 
-4.1.2.  Commitment Validation and Deserialization
+5.1.2.  Commitment Validation and Deserialization
 
    The following is a helper operation used by the BlindSign procedure
-   (Section 4.2.1) to validate an optional commitment.  An absent
+   (Section 5.2.1) to validate an optional commitment.  An absent
    commitment is represented by the empty octet string and returns
    Identity_G1, which contributes nothing during BlindSign.  A supplied
    commitment must pass verification.
@@ -520,7 +568,7 @@ Procedure:
 7. if validation_res is INVALID, return INVALID
 8. return commitment
 
-4.2.  Blind BBS Signatures Interface
+5.2.  Blind BBS Signatures Interface
 
    The following section defines a BBS Interface for blind BBS
    signatures.  The identifier of the Interface is defined as
@@ -538,17 +586,17 @@ Procedure:
    VerifyBlindSign uses BBS.CoreVerify; the other interface operations
    use the core operations defined below.
 
-4.2.1.  Blind Signature Generation
+5.2.1.  Blind Signature Generation
 
    This operation returns a BBS blind signature from a secret key (SK),
    over a header, a set of messages and optionally a commitment value
    (see Section 1.4).  If supplied, the commitment value must be
    accompanied by its proof of correctness (commitment_with_proof, as
-   outputted by the Commit operation defined in Section 4.1.1).
+   outputted by the Commit operation defined in Section 5.1.1).
 
    The BlindSign operation makes use of the FinalizeBlindSign procedure
-   defined in Section 4.3.5 and the B_calculate procedure defined in
-   Section 5.2.  The B_calculate is defined to return an array of
+   defined in Section 5.3.5 and the B_calculate procedure defined in
+   Section 6.2.  The B_calculate is defined to return an array of
    elements, to establish extendability of the scheme by allowing the
    B_calculate operation to return more elements than just the point to
    be signed.
@@ -619,14 +667,14 @@ Procedure:
 10. if blind_sig is INVALID, return INVALID
 11. return blind_sig
 
-4.2.2.  Blind Signature Verification
+5.2.2.  Blind Signature Verification
 
    This operation validates a blind BBS signature (signature), given the
    Signer's public key (PK), a header (header), a set of messages
    (messages), including first the messages chosen by the Issuer and
    then the ones chosen (and committed to) by the Prover and if used,
    the secret_prover_blind as returned by the Commit operation
-   (Section 4.1.1).
+   (Section 5.1.1).
 
    This operation makes use of the CoreVerify operation as defined in
    Section 3.6.2 of [I-D.irtf-cfrg-bbs-signatures].
@@ -693,7 +741,7 @@ Procedure:
                         api_id)
 7. return res
 
-4.2.3.  Proof Generation
+5.2.3.  Proof Generation
 
    This operation creates a BBS proof, which is a zero-knowledge, proof-
    of-knowledge, of a BBS signature, while optionally disclosing any
@@ -722,14 +770,14 @@ Procedure:
    prover.
 
    Furthermore, the operation also expects the secret_prover_blind (as
-   returned from the Commit operation defined in Section 4.1.1) value.
+   returned from the Commit operation defined in Section 5.1.1) value.
    If the BBS signature is generated using a commitment value, then the
    secret_prover_blind returned by the Commit operation used to generate
    the commitment should be provided to the ProofGen operation
    (otherwise the resulting proof will be invalid).
 
    This operation makes use of the CoreProofGen operation as defined in
-   Section 4.3.9.
+   Section 5.3.9.
 
    The operation will also accept two arrays that indicate the intended
    handling of each message, issuer_message_disclosures and
@@ -862,7 +910,7 @@ Procedure:
                         api_id)
 14. return proof_with_add_zkp_info
 
-4.2.4.  Proof Verification
+5.2.4.  Proof Verification
 
    The ProofVerify operation validates a BBS proof, given the Signer's
    public key (PK), a header and presentation header values, an array of
@@ -874,7 +922,7 @@ Procedure:
    signed messages known by the Signer.
 
    This operation makes use of the CoreProofVerify operation as defined
-   in Section 4.3.10.
+   in Section 5.3.10.
 
 result = BlindProofVerify(PK,
                           proof,
@@ -963,14 +1011,12 @@ Procedure:
                         api_id)
 5. return result
 
-4.3.  Core Operations
+5.3.  Core Operations
 
-   Sigma notation and operations follow [I-D.irtf-cfrg-sigma-protocols].
-   Both BBS ciphersuites use its *compact* proof format and sigma-
-   proofs_Shake128_BLS12381 ciphersuite, including its Group codecs.
-   BBS utilities follow [I-D.irtf-cfrg-bbs-signatures].
+   Sigma notation and operations follow Section 4.  BBS utilities follow
+   [I-D.irtf-cfrg-bbs-signatures].
 
-4.3.1.  Commitment Proof Relation
+5.3.1.  Commitment Proof Relation
 
    The issuance proof establishes knowledge of the committed message
    scalars and the blinding factor:
@@ -983,7 +1029,7 @@ Procedure:
    Here M is the number of committed messages, and (Q_2, J_1, ..., J_M)
    = BBS.create_generators(M + 1, "BLIND_" || api_id).
 
-4.3.2.  Commitment Fiat-Shamir Instantiation
+5.3.2.  Commitment Fiat-Shamir Instantiation
 
    CoreCommit and CoreCommitVerify use:
 
@@ -993,7 +1039,7 @@ Procedure:
    commitment_with_proof encodes C followed by the NARG string.  Its
    length is octet_point_length + (M + 2) * octet_scalar_length octets.
 
-4.3.3.  Core Commitment Computation
+5.3.3.  Core Commitment Computation
 
 (commitment_with_proof, secret_prover_blind) = CoreCommit(blind_generators,
                                               committed_message_scalars,
@@ -1040,7 +1086,7 @@ Procedure:
                                                             narg_string)
 9. return (commitment_with_proof, secret_prover_blind)
 
-4.3.4.  Core Commitment Verification
+5.3.4.  Core Commitment Verification
 
 result = CoreCommitVerify(commitment, commitment_proof,
                                                blind_generators, api_id)
@@ -1073,7 +1119,7 @@ Procedure:
                                             false, return INVALID
 5. return VALID
 
-4.3.5.  Finalize Blind Sign
+5.3.5.  Finalize Blind Sign
 
    This operation computes a blind BBS signature from a secret key (SK)
    and the point to be signed (B).  The operation also accepts the
@@ -1108,10 +1154,10 @@ Procedure:
 4. A = B * (1 / (SK + e))
 5. return BBS.signature_to_octets((A, e))
 
-4.3.6.  Core BBS Proof Relation
+5.3.6.  Core BBS Proof Relation
 
    The following G1 relation, together with the pairing check in
-   Section 4.3.10, proves knowledge of a BBS signature over disclosed
+   Section 5.3.10, proves knowledge of a BBS signature over disclosed
    and undisclosed messages.  Extensions can add equations sharing its
    message witnesses using the AND composition convention in the section
    "Specifying the relation" of [I-D.irtf-cfrg-sigma-protocols].
@@ -1134,7 +1180,7 @@ Procedure:
    generators[jk+1]. msg_ik is the disclosed scalar at index ik; P1 is
    the fixed BBS ciphersuite point.
 
-4.3.7.  Presentation Proof Relation
+5.3.7.  Presentation Proof Relation
 
    Committed disclosure extends BbsProof with openings of commitments to
    selected undisclosed signed messages.  Each opening uses the
@@ -1158,7 +1204,7 @@ Procedure:
    BbsProof followed by s_1, ..., s_N.  When N = 0, the relation is
    BbsProof.
 
-4.3.8.  Presentation Fiat-Shamir Instantiation
+5.3.8.  Presentation Fiat-Shamir Instantiation
 
    CoreProofGen and CoreProofVerify use:
 
@@ -1170,7 +1216,7 @@ Procedure:
    string.  Its length is (3 + N) * octet_point_length + (4 + U + N) *
    octet_scalar_length octets.
 
-4.3.9.  Core Proof Generation
+5.3.9.  Core Proof Generation
 
 [proof, add_zkp_info] = CoreProofGen(PK, signature, generators,
                                      header, ph, messages,
@@ -1274,7 +1320,7 @@ Procedure:
                     commitment_rands: (s_1, ..., s_N)}
 18. return [proof, add_zkp_info]
 
-4.3.10.  Core Proof Verification
+5.3.10.  Core Proof Verification
 
 result = CoreProofVerify(PK, proof, generators, header, ph,
                          disclosed_messages, disclosed_indexes,
@@ -1359,13 +1405,13 @@ Procedure:
 5. if e(Abar, W) * e(Bbar, -BP2) != Identity_GT, return INVALID
 6. return VALID
 
-5.  Utilities
+6.  Utilities
 
-5.1.  Messages to Scalars
+6.1.  Messages to Scalars
 
    The messages_to_scalars operation is used to map a list of messages
    to their respective scalar values, which are required by the Blind
-   BBS Signatures Interface in Section 4.2.  To accommodate additional
+   BBS Signatures Interface in Section 5.2.  To accommodate additional
    ZKPs via the committed disclosure mechanism some messages may be
    treated as "raw" scalar values and others may be "hashed".  Each raw
    message value has a corresponding flag to indicate how it should be
@@ -1421,7 +1467,7 @@ Procedure:
    to indicate that it can pass through "Raw" values as scalars, as well
    as "Hash" messages to scalars.
 
-5.2.  Calculate B value
+6.2.  Calculate B value
 
 res  = B_calculate(PK, generators, blind_generators, commitment,
                    message_scalars, header, api_id)
@@ -1472,9 +1518,9 @@ Procedure:
 3. if B is Identity_G1, return INVALID
 4. return (B)
 
-5.3.  Serialize
+6.3.  Serialize
 
-5.3.1.  Commitment with Proof to Octets
+6.3.1.  Commitment with Proof to Octets
 
   commitment_octets = commitment_with_proof_to_octets(commitment,
                                                       narg_string)
@@ -1495,7 +1541,7 @@ Procedure:
   2. if commitment_octs is INVALID, return INVALID
   3. return commitment_octs || narg_string
 
-5.3.2.  Octets to Commitment with Proof
+6.3.2.  Octets to Commitment with Proof
 
 commitment = octets_to_commitment_with_proof(commitment_octs)
 
@@ -1535,7 +1581,7 @@ Procedure:
                                         (length(commitment_octs) - 1)]
 9. return (C, narg_string)
 
-5.3.3.  Proof to Octets
+6.3.3.  Proof to Octets
 
  proof_octets = proof_to_octets(Abar, Bbar, D, commitments, narg_string)
 
@@ -1554,7 +1600,7 @@ Procedure:
  1. return Group.serialize((Abar, Bbar, D).append(commitments))
                                                          || narg_string
 
-5.3.4.  Octets to Proof
+6.3.4.  Octets to Proof
 
 proof = octets_to_proof(proof_octets, U, N)
 
@@ -1584,12 +1630,12 @@ Procedure:
 7. narg_string = proof_octets[offset..length(proof_octets)-1]
 8. return (Abar, Bbar, D, (C_1, ..., C_N), narg_string)
 
-6.  Privacy Considerations
+7.  Privacy Considerations
 
    The privacy considerations discussed in Section 5 of
    [I-D.irtf-cfrg-bbs-signatures] apply to this draft as well.
 
-6.1.  Total Number and Index of Committed Messages
+7.1.  Total Number and Index of Committed Messages
 
    When a Prover submits a commitment to the Signer, the Prover's
    committed messages are "perfectly" (statistically) hidden from the
@@ -1606,33 +1652,33 @@ Procedure:
    the Prover total number of committed messages and the disclosed and
    committed indexes as well.
 
-7.  Application Considerations
+8.  Application Considerations
 
-7.1.  Input Validity Checks
+8.1.  Input Validity Checks
 
-   Applications using CoreProofGen (as defined in Section 4.3.9) only as
-   a subroutine of BlindProofGen (as defined in Section 4.2.3), or
-   CoreProofVerify (as defined in Section 4.3.10) only as a subroutine
-   of BlindProofVerify (as defined in Section 4.2.4), can skip the
+   Applications using CoreProofGen (as defined in Section 5.3.9) only as
+   a subroutine of BlindProofGen (as defined in Section 5.2.3), or
+   CoreProofVerify (as defined in Section 5.3.10) only as a subroutine
+   of BlindProofVerify (as defined in Section 5.2.4), can skip the
    checks of the commitment_indexes and disclosed_indexes inputs
    performed in the corresponding core operation, since the inputs
    provided by the calling operation will always have the correct form.
    However, if applications intend to use either core operation in
    different contexts, those checks must be applied.
 
-8.  Security Considerations
+9.  Security Considerations
 
    Security considerations detailed in Section 6 of
    [I-D.irtf-cfrg-bbs-signatures] apply to this draft as well.
 
-8.1.  Prover Blind Factor
+9.1.  Prover Blind Factor
 
    The random scalar value secret_prover_blind calculated and returned
    by the Commit operation is responsible for "hiding" the committed
    messages (otherwise, in many practical applications, the Signer may
    be able to retrieve them).  Furthermore, it guarantees that the
    entity generating the BBS proof (see BlindProofGen defined in
-   Section 4.2.3) has knowledge of that factor.  As a result, the
+   Section 5.2.3) has knowledge of that factor.  As a result, the
    secret_prover_blind MUST remain private by the Prover and it MUST be
    generated using a cryptographically secure pseudo-random number
    generator.  See Section 6.7 of [I-D.irtf-cfrg-bbs-signatures] on
@@ -1640,7 +1686,7 @@ Procedure:
    BBS.calculate_random_scalars operation (which is used to calculate
    the secret_prover_blind value).
 
-8.2.  Key Binding
+9.2.  Key Binding
 
    One natural use case for the blind signatures extension of the BBS
    scheme is key binding.  In the context of BBS Signatures, key binding
@@ -1652,7 +1698,7 @@ Procedure:
    (similar to any signed message).  The Prover MUST NOT disclose that
    key as part of a proof generation procedure.  Note also that the
    secret_prover_blind value returned by the Commit operation defined in
-   Section 4.1.1 (see Section 8.1), has a similar property, i.e., it's
+   Section 5.1.1 (see Section 9.1), has a similar property, i.e., it's
    knowledge is required to generate a proof from a blind signature.
    Many applications however, requiring key binding, mandate that the
    same private key is used among multiple signatures, whereas the
@@ -1660,14 +1706,14 @@ Procedure:
    issuance request.  In those cases, a commitment to a private key must
    be used, as described above.
 
-9.  Ciphersuites
+10.  Ciphersuites
 
    This document uses the BBS_BLS12381G1_XOF:SHAKE-256_SSWU_RO_ and
    BBS_BLS12381G1_XMD:SHA-256_SSWU_RO_ defined in Section 7.2.1 of
    [I-D.irtf-cfrg-bbs-signatures] and Section 7.2.2 of
    [I-D.irtf-cfrg-bbs-signatures] correspondingly.
 
-10.  Test Vectors
+11.  Test Vectors
 
    Messages are [flag, value] pairs with HASH or RAW flags and hex-
    encoded values.  Disclosures are DISCLOSE, HIDE, or COMMIT.
@@ -1694,9 +1740,9 @@ Procedure:
    nonces are drawn from the separate nonceTag stream.  This adapter
    applies only to deterministic test-vector generation.
 
-10.1.  BLS12-381-SHA-256
+11.1.  BLS12-381-SHA-256
 
-10.1.1.  Generators
+11.1.1.  Generators
 
 api_id = {{ $generatorFixtures.bls12-381-sha-256.generators.api_id }}
 
@@ -1718,7 +1764,7 @@ H_9 = {{ $generatorFixtures.bls12-381-sha-256.generators.MsgGenerators[9] }}
 
 }
 
-10.1.2.  Blind Generators
+11.1.2.  Blind Generators
 
 api_id = {{ $generatorFixtures.bls12-381-sha-256.blindGenerators.api_id }}
 
@@ -1735,15 +1781,17 @@ J_5 = {{ $generatorFixtures.bls12-381-sha-256.blindGenerators.MsgGenerators[4] }
 
 }
 
-10.1.3.  Blind Commitment
+11.1.3.  Blind Commitment
 
    Mocked random scalar parameters
 
 seed = {{ $commitmentFixtures.bls12-381-sha-256.commit001.mockRngParameters.SEED }}
 dst = {{ $commitmentFixtures.bls12-381-sha-256.commit001.mockRngParameters.commit.DST }}
 
-10.1.3.1.  {{ # $commitmentFixtures.bls12-381-sha-256.commit001.caseName
+11.1.3.1.  {{ # $commitmentFixtures.bls12-381-sha-256.commit001.caseName
            }}
+
+Commitment Label: commit001
 
 blindMessages = {{ $commitmentFixtures.bls12-381-sha-256.commit001.blindMessages }}
 proverBlind = {{ $commitmentFixtures.bls12-381-sha-256.commit001.proverBlind }}
@@ -1756,8 +1804,10 @@ m_tildes = {{ $commitmentFixtures.bls12-381-sha-256.commit001.trace.random_scala
 nonceTag = {{ $commitmentFixtures.bls12-381-sha-256.commit001.mockRngParameters.commit.nonceTag }}
 commitmentWithProof = {{ $commitmentFixtures.bls12-381-sha-256.commit001.commitmentWithProof }}
 
-10.1.3.2.  {{ # $commitmentFixtures.bls12-381-sha-256.commit002.caseName
+11.1.3.2.  {{ # $commitmentFixtures.bls12-381-sha-256.commit002.caseName
            }}
+
+Commitment Label: commit002
 
 blindMessages = {{ $commitmentFixtures.bls12-381-sha-256.commit002.blindMessages }}
 proverBlind = {{ $commitmentFixtures.bls12-381-sha-256.commit002.proverBlind }}
@@ -1770,9 +1820,14 @@ m_tildes = {{ $commitmentFixtures.bls12-381-sha-256.commit002.trace.random_scala
 nonceTag = {{ $commitmentFixtures.bls12-381-sha-256.commit002.mockRngParameters.commit.nonceTag }}
 commitmentWithProof = {{ $commitmentFixtures.bls12-381-sha-256.commit002.commitmentWithProof }}
 
-10.1.4.  Signature Test Vectors
+11.1.4.  Signature Test Vectors
 
-10.1.4.1.  {{ # $signatureFixtures.bls12-381-sha-
+   In a signature test vector, the Commitment Label names the Blind
+   Commitment test vector whose commitmentWithProof (with its
+   proverBlind) the signature uses.  Signatures without a commitment
+   have no Commitment Label.
+
+11.1.4.1.  {{ # $signatureFixtures.bls12-381-sha-
            256.signature001.caseName }}
 
 Signature Label: signature001
@@ -1783,6 +1838,7 @@ publicKey = {{ $signatureFixtures.bls12-381-sha-256.signature001.signerKeyPair.p
 header = {{ $signatureFixtures.bls12-381-sha-256.signature001.header }}
 messages = {{ $signatureFixtures.bls12-381-sha-256.signature001.messages }}
 
+Commitment Label: commit001
 commitmentWithProof = {{ $signatureFixtures.bls12-381-sha-256.signature001.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-sha-256.signature001.blindMessages }}
@@ -1796,7 +1852,7 @@ domain = {{ $signatureFixtures.bls12-381-sha-256.signature001.trace.domain }}
 
 signature = {{ $signatureFixtures.bls12-381-sha-256.signature001.signature }}
 
-10.1.4.2.  {{ # $signatureFixtures.bls12-381-sha-
+11.1.4.2.  {{ # $signatureFixtures.bls12-381-sha-
            256.signature002.caseName }}
 
 Signature Label: signature002
@@ -1807,6 +1863,7 @@ publicKey = {{ $signatureFixtures.bls12-381-sha-256.signature002.signerKeyPair.p
 header = {{ $signatureFixtures.bls12-381-sha-256.signature002.header }}
 messages = {{ $signatureFixtures.bls12-381-sha-256.signature002.messages }}
 
+Commitment Label: commit002
 commitmentWithProof = {{ $signatureFixtures.bls12-381-sha-256.signature002.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-sha-256.signature002.blindMessages }}
@@ -1820,7 +1877,7 @@ domain = {{ $signatureFixtures.bls12-381-sha-256.signature002.trace.domain }}
 
 signature = {{ $signatureFixtures.bls12-381-sha-256.signature002.signature }}
 
-10.1.4.3.  {{ # $signatureFixtures.bls12-381-sha-
+11.1.4.3.  {{ # $signatureFixtures.bls12-381-sha-
            256.signature003.caseName }}
 
 Signature Label: signature003
@@ -1831,6 +1888,7 @@ publicKey = {{ $signatureFixtures.bls12-381-sha-256.signature003.signerKeyPair.p
 header = {{ $signatureFixtures.bls12-381-sha-256.signature003.header }}
 messages = {{ $signatureFixtures.bls12-381-sha-256.signature003.messages }}
 
+Commitment Label: commit001
 commitmentWithProof = {{ $signatureFixtures.bls12-381-sha-256.signature003.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-sha-256.signature003.blindMessages }}
@@ -1844,7 +1902,7 @@ domain = {{ $signatureFixtures.bls12-381-sha-256.signature003.trace.domain }}
 
 signature = {{ $signatureFixtures.bls12-381-sha-256.signature003.signature }}
 
-10.1.4.4.  {{ # $signatureFixtures.bls12-381-sha-
+11.1.4.4.  {{ # $signatureFixtures.bls12-381-sha-
            256.signature004.caseName }}
 
 Signature Label: signature004
@@ -1855,6 +1913,7 @@ publicKey = {{ $signatureFixtures.bls12-381-sha-256.signature004.signerKeyPair.p
 header = {{ $signatureFixtures.bls12-381-sha-256.signature004.header }}
 messages = {{ $signatureFixtures.bls12-381-sha-256.signature004.messages }}
 
+Commitment Label: commit002
 commitmentWithProof = {{ $signatureFixtures.bls12-381-sha-256.signature004.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-sha-256.signature004.blindMessages }}
@@ -1868,7 +1927,7 @@ domain = {{ $signatureFixtures.bls12-381-sha-256.signature004.trace.domain }}
 
 signature = {{ $signatureFixtures.bls12-381-sha-256.signature004.signature }}
 
-10.1.4.5.  {{ # $signatureFixtures.bls12-381-sha-
+11.1.4.5.  {{ # $signatureFixtures.bls12-381-sha-
            256.signature005.caseName }}
 
 Signature Label: signature005
@@ -1892,14 +1951,14 @@ domain = {{ $signatureFixtures.bls12-381-sha-256.signature005.trace.domain }}
 
 signature = {{ $signatureFixtures.bls12-381-sha-256.signature005.signature }}
 
-10.1.5.  Proof Test Vectors
+11.1.5.  Proof Test Vectors
 
    Mocked random scalar parameters
 
 seed = {{ $proofFixtures.bls12-381-sha-256.proof001.mockRngParameters.SEED }}
 dst = {{ $proofFixtures.bls12-381-sha-256.proof001.mockRngParameters.proof.DST }}
 
-10.1.5.1.  {{ # $proofFixtures.bls12-381-sha-256.proof001.caseName }}
+11.1.5.1.  {{ # $proofFixtures.bls12-381-sha-256.proof001.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-sha-256.proof001.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-sha-256.proof001.signerPublicKey }}
@@ -1949,7 +2008,7 @@ L = {{ $proofFixtures.bls12-381-sha-256.proof001.L }}
 nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof001.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof001.proof }}
 
-10.1.5.2.  {{ # $proofFixtures.bls12-381-sha-256.proof002.caseName }}
+11.1.5.2.  {{ # $proofFixtures.bls12-381-sha-256.proof002.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-sha-256.proof002.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-sha-256.proof002.signerPublicKey }}
@@ -1996,7 +2055,7 @@ L = {{ $proofFixtures.bls12-381-sha-256.proof002.L }}
 nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof002.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof002.proof }}
 
-10.1.5.3.  {{ # $proofFixtures.bls12-381-sha-256.proof003.caseName }}
+11.1.5.3.  {{ # $proofFixtures.bls12-381-sha-256.proof003.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-sha-256.proof003.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-sha-256.proof003.signerPublicKey }}
@@ -2043,7 +2102,7 @@ L = {{ $proofFixtures.bls12-381-sha-256.proof003.L }}
 nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof003.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof003.proof }}
 
-10.1.5.4.  {{ # $proofFixtures.bls12-381-sha-256.proof004.caseName }}
+11.1.5.4.  {{ # $proofFixtures.bls12-381-sha-256.proof004.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-sha-256.proof004.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-sha-256.proof004.signerPublicKey }}
@@ -2092,7 +2151,7 @@ L = {{ $proofFixtures.bls12-381-sha-256.proof004.L }}
 nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof004.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof004.proof }}
 
-10.1.5.5.  {{ # $proofFixtures.bls12-381-sha-256.proof005.caseName }}
+11.1.5.5.  {{ # $proofFixtures.bls12-381-sha-256.proof005.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-sha-256.proof005.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-sha-256.proof005.signerPublicKey }}
@@ -2133,7 +2192,7 @@ L = {{ $proofFixtures.bls12-381-sha-256.proof005.L }}
 nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof005.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof005.proof }}
 
-10.1.5.6.  {{ # $proofFixtures.bls12-381-sha-256.proof006.caseName }}
+11.1.5.6.  {{ # $proofFixtures.bls12-381-sha-256.proof006.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-sha-256.proof006.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-sha-256.proof006.signerPublicKey }}
@@ -2180,7 +2239,7 @@ L = {{ $proofFixtures.bls12-381-sha-256.proof006.L }}
 nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof006.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof006.proof }}
 
-10.1.5.7.  {{ # $proofFixtures.bls12-381-sha-256.proof007.caseName }}
+11.1.5.7.  {{ # $proofFixtures.bls12-381-sha-256.proof007.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-sha-256.proof007.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-sha-256.proof007.signerPublicKey }}
@@ -2211,7 +2270,7 @@ L = {{ $proofFixtures.bls12-381-sha-256.proof007.L }}
 nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof007.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof007.proof }}
 
-10.1.5.8.  {{ # $proofFixtures.bls12-381-sha-256.proof008.caseName }}
+11.1.5.8.  {{ # $proofFixtures.bls12-381-sha-256.proof008.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-sha-256.proof008.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-sha-256.proof008.signerPublicKey }}
@@ -2239,7 +2298,7 @@ L = {{ $proofFixtures.bls12-381-sha-256.proof008.L }}
 nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof008.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof008.proof }}
 
-10.1.5.9.  {{ # $proofFixtures.bls12-381-sha-256.proof009.caseName }}
+11.1.5.9.  {{ # $proofFixtures.bls12-381-sha-256.proof009.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-sha-256.proof009.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-sha-256.proof009.signerPublicKey }}
@@ -2286,7 +2345,7 @@ L = {{ $proofFixtures.bls12-381-sha-256.proof009.L }}
 nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof009.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof009.proof }}
 
-10.1.5.10.  {{ # $proofFixtures.bls12-381-sha-256.proof010.caseName }}
+11.1.5.10.  {{ # $proofFixtures.bls12-381-sha-256.proof010.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-sha-256.proof010.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-sha-256.proof010.signerPublicKey }}
@@ -2333,7 +2392,7 @@ L = {{ $proofFixtures.bls12-381-sha-256.proof010.L }}
 nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof010.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof010.proof }}
 
-10.1.5.11.  {{ # $proofFixtures.bls12-381-sha-256.proof011.caseName }}
+11.1.5.11.  {{ # $proofFixtures.bls12-381-sha-256.proof011.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-sha-256.proof011.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-sha-256.proof011.signerPublicKey }}
@@ -2380,9 +2439,9 @@ L = {{ $proofFixtures.bls12-381-sha-256.proof011.L }}
 nonceTag = {{ $proofFixtures.bls12-381-sha-256.proof011.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-sha-256.proof011.proof }}
 
-10.2.  BLS12-381-SHAKE-256
+11.2.  BLS12-381-SHAKE-256
 
-10.2.1.  Generators
+11.2.1.  Generators
 
 api_id = {{ $generatorFixtures.bls12-381-shake-256.generators.api_id }}
 
@@ -2404,7 +2463,7 @@ H_9 = {{ $generatorFixtures.bls12-381-shake-256.generators.MsgGenerators[9] }}
 
 }
 
-10.2.2.  Blind Generators
+11.2.2.  Blind Generators
 
 api_id = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.api_id }}
 
@@ -2421,15 +2480,17 @@ J_5 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[4]
 
 }
 
-10.2.3.  Blind Commitment
+11.2.3.  Blind Commitment
 
    Mocked random scalar parameters
 
 seed = {{ $commitmentFixtures.bls12-381-shake-256.commit001.mockRngParameters.SEED }}
 dst = {{ $commitmentFixtures.bls12-381-shake-256.commit001.mockRngParameters.commit.DST }}
 
-10.2.3.1.  {{ # $commitmentFixtures.bls12-381-shake-
+11.2.3.1.  {{ # $commitmentFixtures.bls12-381-shake-
            256.commit001.caseName }}
+
+Commitment Label: commit001
 
 blindMessages = {{ $commitmentFixtures.bls12-381-shake-256.commit001.blindMessages }}
 proverBlind = {{ $commitmentFixtures.bls12-381-shake-256.commit001.proverBlind }}
@@ -2442,40 +2503,30 @@ m_tildes = {{ $commitmentFixtures.bls12-381-shake-256.commit001.trace.random_sca
 nonceTag = {{ $commitmentFixtures.bls12-381-shake-256.commit001.mockRngParameters.commit.nonceTag }}
 commitmentWithProof = {{ $commitmentFixtures.bls12-381-shake-256.commit001.commitmentWithProof }}
 
-10.2.3.2.  {{ # $commitmentFixtures.bls12-381-shake-
+11.2.3.2.  {{ # $commitmentFixtures.bls12-381-shake-
            256.commit002.caseName }}
+
+Commitment Label: commit002
 
 blindMessages = {{ $commitmentFixtures.bls12-381-shake-256.commit002.blindMessages }}
 proverBlind = {{ $commitmentFixtures.bls12-381-shake-256.commit002.proverBlind }}
 
 Trace:
 
-s_tilde = {{ $commitmentFixtures.bls12-381-shake-256.commit001.trace.random_scalars.s_tilde }}
-m_tildes = {{ $commitmentFixtures.bls12-381-shake-256.commit001.trace.random_scalars.m_tildes }}
+s_tilde = {{ $commitmentFixtures.bls12-381-shake-256.commit002.trace.random_scalars.s_tilde }}
+m_tildes = {{ $commitmentFixtures.bls12-381-shake-256.commit002.trace.random_scalars.m_tildes }}
 
 nonceTag = {{ $commitmentFixtures.bls12-381-shake-256.commit002.mockRngParameters.commit.nonceTag }}
 commitmentWithProof = {{ $commitmentFixtures.bls12-381-shake-256.commit002.commitmentWithProof }}
 
-10.2.4.  Blind Generators
+11.2.4.  Signature Test Vectors
 
-api_id = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.api_id }}
+   In a signature test vector, the Commitment Label names the Blind
+   Commitment test vector whose commitmentWithProof (with its
+   proverBlind) the signature uses.  Signatures without a commitment
+   have no Commitment Label.
 
-P1 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.P1 }}
-Q_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.Q2 }}
-
-Blind Generators = {
-
-J_1 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[0] }}
-J_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[1] }}
-J_3 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[2] }}
-J_4 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[3] }}
-J_5 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[4] }}
-
-}
-
-10.2.5.  Signature Test Vectors
-
-10.2.5.1.  {{ # $signatureFixtures.bls12-381-shake-
+11.2.4.1.  {{ # $signatureFixtures.bls12-381-shake-
            256.signature001.caseName }}
 
 secretKey = {{ $signatureFixtures.bls12-381-shake-256.signature001.signerKeyPair.secretKey }}
@@ -2484,6 +2535,7 @@ publicKey = {{ $signatureFixtures.bls12-381-shake-256.signature001.signerKeyPair
 header = {{ $signatureFixtures.bls12-381-shake-256.signature001.header }}
 messages = {{ $signatureFixtures.bls12-381-shake-256.signature001.messages }}
 
+Commitment Label: commit001
 commitmentWithProof = {{ $signatureFixtures.bls12-381-shake-256.signature001.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-shake-256.signature001.blindMessages }}
@@ -2495,7 +2547,7 @@ domain = {{ $signatureFixtures.bls12-381-shake-256.signature001.trace.domain }}
 
 signature = {{ $signatureFixtures.bls12-381-shake-256.signature001.signature }}
 
-10.2.5.2.  {{ # $signatureFixtures.bls12-381-shake-
+11.2.4.2.  {{ # $signatureFixtures.bls12-381-shake-
            256.signature002.caseName }}
 
 secretKey = {{ $signatureFixtures.bls12-381-shake-256.signature002.signerKeyPair.secretKey }}
@@ -2504,6 +2556,7 @@ publicKey = {{ $signatureFixtures.bls12-381-shake-256.signature002.signerKeyPair
 header = {{ $signatureFixtures.bls12-381-shake-256.signature002.header }}
 messages = {{ $signatureFixtures.bls12-381-shake-256.signature002.messages }}
 
+Commitment Label: commit002
 commitmentWithProof = {{ $signatureFixtures.bls12-381-shake-256.signature002.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-shake-256.signature002.blindMessages }}
@@ -2515,7 +2568,7 @@ domain = {{ $signatureFixtures.bls12-381-shake-256.signature002.trace.domain }}
 
 signature = {{ $signatureFixtures.bls12-381-shake-256.signature002.signature }}
 
-10.2.5.3.  {{ # $signatureFixtures.bls12-381-shake-
+11.2.4.3.  {{ # $signatureFixtures.bls12-381-shake-
            256.signature003.caseName }}
 
 secretKey = {{ $signatureFixtures.bls12-381-shake-256.signature003.signerKeyPair.secretKey }}
@@ -2524,6 +2577,7 @@ publicKey = {{ $signatureFixtures.bls12-381-shake-256.signature003.signerKeyPair
 header = {{ $signatureFixtures.bls12-381-shake-256.signature003.header }}
 messages = {{ $signatureFixtures.bls12-381-shake-256.signature003.messages }}
 
+Commitment Label: commit001
 commitmentWithProof = {{ $signatureFixtures.bls12-381-shake-256.signature003.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-shake-256.signature003.blindMessages }}
@@ -2535,7 +2589,7 @@ domain = {{ $signatureFixtures.bls12-381-shake-256.signature003.trace.domain }}
 
 signature = {{ $signatureFixtures.bls12-381-shake-256.signature003.signature }}
 
-10.2.5.4.  {{ # $signatureFixtures.bls12-381-shake-
+11.2.4.4.  {{ # $signatureFixtures.bls12-381-shake-
            256.signature004.caseName }}
 
 secretKey = {{ $signatureFixtures.bls12-381-shake-256.signature004.signerKeyPair.secretKey }}
@@ -2544,6 +2598,7 @@ publicKey = {{ $signatureFixtures.bls12-381-shake-256.signature004.signerKeyPair
 header = {{ $signatureFixtures.bls12-381-shake-256.signature004.header }}
 messages = {{ $signatureFixtures.bls12-381-shake-256.signature004.messages }}
 
+Commitment Label: commit002
 commitmentWithProof = {{ $signatureFixtures.bls12-381-shake-256.signature004.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-shake-256.signature004.blindMessages }}
@@ -2555,7 +2610,7 @@ domain = {{ $signatureFixtures.bls12-381-shake-256.signature004.trace.domain }}
 
 signature = {{ $signatureFixtures.bls12-381-shake-256.signature004.signature }}
 
-10.2.5.5.  {{ # $signatureFixtures.bls12-381-shake-
+11.2.4.5.  {{ # $signatureFixtures.bls12-381-shake-
            256.signature005.caseName }}
 
 secretKey = {{ $signatureFixtures.bls12-381-shake-256.signature005.signerKeyPair.secretKey }}
@@ -2575,14 +2630,14 @@ domain = {{ $signatureFixtures.bls12-381-shake-256.signature005.trace.domain }}
 
 signature = {{ $signatureFixtures.bls12-381-shake-256.signature005.signature }}
 
-10.2.6.  Proof Test Vectors
+11.2.5.  Proof Test Vectors
 
    Mocked random scalar parameters
 
 seed = {{ $proofFixtures.bls12-381-shake-256.proof001.mockRngParameters.SEED }}
 dst = {{ $proofFixtures.bls12-381-shake-256.proof001.mockRngParameters.proof.DST }}
 
-10.2.6.1.  {{ # $proofFixtures.bls12-381-shake-256.proof001.caseName }}
+11.2.5.1.  {{ # $proofFixtures.bls12-381-shake-256.proof001.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-shake-256.proof001.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-shake-256.proof001.signerPublicKey }}
@@ -2632,7 +2687,7 @@ L = {{ $proofFixtures.bls12-381-shake-256.proof001.L }}
 nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof001.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof001.proof }}
 
-10.2.6.2.  {{ # $proofFixtures.bls12-381-shake-256.proof002.caseName }}
+11.2.5.2.  {{ # $proofFixtures.bls12-381-shake-256.proof002.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-shake-256.proof002.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-shake-256.proof002.signerPublicKey }}
@@ -2679,7 +2734,7 @@ L = {{ $proofFixtures.bls12-381-shake-256.proof002.L }}
 nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof002.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof002.proof }}
 
-10.2.6.3.  {{ # $proofFixtures.bls12-381-shake-256.proof003.caseName }}
+11.2.5.3.  {{ # $proofFixtures.bls12-381-shake-256.proof003.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-shake-256.proof003.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-shake-256.proof003.signerPublicKey }}
@@ -2726,7 +2781,7 @@ L = {{ $proofFixtures.bls12-381-shake-256.proof003.L }}
 nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof003.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof003.proof }}
 
-10.2.6.4.  {{ # $proofFixtures.bls12-381-shake-256.proof004.caseName }}
+11.2.5.4.  {{ # $proofFixtures.bls12-381-shake-256.proof004.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-shake-256.proof004.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-shake-256.proof004.signerPublicKey }}
@@ -2775,7 +2830,7 @@ L = {{ $proofFixtures.bls12-381-shake-256.proof004.L }}
 nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof004.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof004.proof }}
 
-10.2.6.5.  {{ # $proofFixtures.bls12-381-shake-256.proof005.caseName }}
+11.2.5.5.  {{ # $proofFixtures.bls12-381-shake-256.proof005.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-shake-256.proof005.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-shake-256.proof005.signerPublicKey }}
@@ -2816,7 +2871,7 @@ L = {{ $proofFixtures.bls12-381-shake-256.proof005.L }}
 nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof005.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof005.proof }}
 
-10.2.6.6.  {{ # $proofFixtures.bls12-381-shake-256.proof006.caseName }}
+11.2.5.6.  {{ # $proofFixtures.bls12-381-shake-256.proof006.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-shake-256.proof006.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-shake-256.proof006.signerPublicKey }}
@@ -2863,7 +2918,7 @@ L = {{ $proofFixtures.bls12-381-shake-256.proof006.L }}
 nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof006.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof006.proof }}
 
-10.2.6.7.  {{ # $proofFixtures.bls12-381-shake-256.proof007.caseName }}
+11.2.5.7.  {{ # $proofFixtures.bls12-381-shake-256.proof007.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-shake-256.proof007.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-shake-256.proof007.signerPublicKey }}
@@ -2894,7 +2949,7 @@ L = {{ $proofFixtures.bls12-381-shake-256.proof007.L }}
 nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof007.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof007.proof }}
 
-10.2.6.8.  {{ # $proofFixtures.bls12-381-shake-256.proof008.caseName }}
+11.2.5.8.  {{ # $proofFixtures.bls12-381-shake-256.proof008.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-shake-256.proof008.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-shake-256.proof008.signerPublicKey }}
@@ -2922,7 +2977,7 @@ L = {{ $proofFixtures.bls12-381-shake-256.proof008.L }}
 nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof008.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof008.proof }}
 
-10.2.6.9.  {{ # $proofFixtures.bls12-381-shake-256.proof009.caseName }}
+11.2.5.9.  {{ # $proofFixtures.bls12-381-shake-256.proof009.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-shake-256.proof009.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-shake-256.proof009.signerPublicKey }}
@@ -2969,7 +3024,7 @@ L = {{ $proofFixtures.bls12-381-shake-256.proof009.L }}
 nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof009.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof009.proof }}
 
-10.2.6.10.  {{ # $proofFixtures.bls12-381-shake-256.proof010.caseName }}
+11.2.5.10.  {{ # $proofFixtures.bls12-381-shake-256.proof010.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-shake-256.proof010.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-shake-256.proof010.signerPublicKey }}
@@ -3016,7 +3071,7 @@ L = {{ $proofFixtures.bls12-381-shake-256.proof010.L }}
 nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof010.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof010.proof }}
 
-10.2.6.11.  {{ # $proofFixtures.bls12-381-shake-256.proof011.caseName }}
+11.2.5.11.  {{ # $proofFixtures.bls12-381-shake-256.proof011.caseName }}
 
 Based on signature: {{ $proofFixtures.bls12-381-shake-256.proof011.signatureFile }}
 signerPublicKey = {{ $proofFixtures.bls12-381-shake-256.proof011.signerPublicKey }}
@@ -3063,13 +3118,13 @@ L = {{ $proofFixtures.bls12-381-shake-256.proof011.L }}
 nonceTag = {{ $proofFixtures.bls12-381-shake-256.proof011.mockRngParameters.proof.nonceTag }}
 proof = {{ $proofFixtures.bls12-381-shake-256.proof011.proof }}
 
-11.  IANA Considerations
+12.  IANA Considerations
 
    This document does not make any requests of IANA.
 
-12.  References
+13.  References
 
-12.1.  Normative References
+13.1.  Normative References
 
    [I-D.irtf-cfrg-bbs-signatures]
               Looker, T., Kalos, V., Whitehead, A., Lodder, M., and G.
@@ -3078,6 +3133,12 @@ proof = {{ $proofFixtures.bls12-381-shake-256.proof011.proof }}
               15, 19 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-
               bbs-signatures-15>.
+
+   [I-D.irtf-cfrg-fiat-shamir]
+              Orrù, M. and C. Yun, "Fiat-Shamir Transformation", Work in
+              Progress, Internet-Draft, draft-irtf-cfrg-fiat-shamir-04,
+              2 November 2026, <https://datatracker.ietf.org/doc/html/
+              draft-irtf-cfrg-fiat-shamir-04>.
 
    [I-D.irtf-cfrg-sigma-protocols]
               Orrù, M. and C. Yun, "Sigma Proofs for Linear Relations",
@@ -3095,7 +3156,7 @@ proof = {{ $proofFixtures.bls12-381-shake-256.proof011.proof }}
               2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
               May 2017, <https://www.rfc-editor.org/info/rfc8174>.
 
-12.2.  Informative References
+13.2.  Informative References
 
    [BG18]     Bootle, J. and J. Groth, "Efficient Batch Zero-Knowledge
               Arguments for Low Degree Polynomials", In CRYPTO, 2018,
@@ -3127,7 +3188,14 @@ proof = {{ $proofFixtures.bls12-381-shake-256.proof011.proof }}
               Modular Framework for Anonymous Credential Systems", 2025,
               <https://eprint.iacr.org/2025/1981>.
 
-Appendix A.  Document History
+Appendix A.  Acknowledgements
+
+   The authors would like to thank Michele Orrù for moving the
+   commitment and presentation proofs of this document to the Sigma
+   protocols of [I-D.irtf-cfrg-sigma-protocols], and for the
+   accompanying specification fixes and test vectors.
+
+Appendix B.  Document History
 
    -00
 
@@ -3169,6 +3237,22 @@ Appendix A.  Document History
    *  More editorial fixes
    *  Formalize BBS.serialize call in proof_to_octets
    *  Fix and improve array formatting in test vectors
+
+   -06
+
+   *  Use compact Sigma proofs ([I-D.irtf-cfrg-sigma-protocols]) for the
+      commitment proof and the presentation proof, with a new proof
+      serialization
+   *  Add a section listing the Sigma protocol and Fiat-Shamir
+      operations used, aligned with the -04 revisions of those drafts
+   *  Validate commitment lengths before deriving generator counts
+   *  Correct message scalar indexing and reject non-canonical RAW
+      scalars
+   *  Update all test vectors for the Sigma proofs; label the commitment
+      test vectors and show which commitment each signature test vector
+      uses
+   *  Editorial fixes, including test vector case names and generator
+      labels
 
 Authors' Addresses
 
