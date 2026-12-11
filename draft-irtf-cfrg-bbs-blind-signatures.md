@@ -196,6 +196,23 @@ This document makes use of various operations defined by the BBS Signature Schem
 - `BBS.octets_to_signature`: Refers to the `octets_to_signature` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 4.2.5.3].
 - `BBS.octets_to_pubkey`: Refers to the `octets_to_pubkey` operation defined in [@!I-D.irtf-cfrg-bbs-signatures, section 4.2.5.6].
 
+# Sigma Protocol Operations {#sigma-protocol-operations}
+
+The commitment proof and the presentation proof are Sigma protocols for linear relations, as defined in [@!I-D.irtf-cfrg-sigma-protocols], made non-interactive with the Fiat-Shamir transformation of [@!I-D.irtf-cfrg-fiat-shamir]. All proofs use the compact NARG string format and the `sigma-proofs_Shake128_BLS12381` ciphersuite ([@!I-D.irtf-cfrg-sigma-protocols, section 8]), for both BBS ciphersuites. Implementations of the BLS12-381-SHA-256 ciphersuite therefore also need SHAKE128. The operations and definitions used are the following:
+
+- Relation notation (`Relation Name(...)`, `Witness:`, `Equations:`) and the AND composition of relations: defined in [@!I-D.irtf-cfrg-sigma-protocols, section 3.4].
+- `ValidateInstance`: defined in [@!I-D.irtf-cfrg-sigma-protocols, section 3.5].
+- `SerializeLinearRelation`: defined in [@!I-D.irtf-cfrg-sigma-protocols, section 3.6]. It is not called directly by this document, but it determines the challenge, since the serialized instance is absorbed by `DeriveChallenge`.
+- `DeriveChallenge`: defined in [@!I-D.irtf-cfrg-sigma-protocols, section 5.2]. It is called by `ProveCompact` and `VerifyCompact`.
+- `ProveCompact` and `VerifyCompact`: defined in [@!I-D.irtf-cfrg-sigma-protocols, section 5.5].
+- `Group.serialize` and `Group.deserialize`: defined in [@!I-D.irtf-cfrg-sigma-protocols, section 2.3.1], with the BLS12-381 G1 encoding of [@!I-D.irtf-cfrg-sigma-protocols, section 8.2.1]. Scalars use the encoding of [@!I-D.irtf-cfrg-sigma-protocols, section 8.2.2].
+- The tag format: [@!I-D.irtf-cfrg-sigma-protocols, section 5.1]. The tags defined in this document carry the `CMPT` flavor marker and the ciphersuite identifier.
+- `DeriveSessionID`: defined in [@!I-D.irtf-cfrg-fiat-shamir, section 5.1]. It derives the session identifier from a tag.
+- The XOF duplex sponge: defined in [@!I-D.irtf-cfrg-fiat-shamir, section 4.2], instantiated with SHAKE128 as in [@!I-D.irtf-cfrg-fiat-shamir, section 9.1].
+- For test vectors only: the seeded PRNG of Appendix A.1 of [@!I-D.irtf-cfrg-sigma-protocols], initialized with each vector's `nonceTag` (see (#test-vectors)).
+
+This document is aligned with draft-irtf-cfrg-sigma-protocols-04 and draft-irtf-cfrg-fiat-shamir-04. The test vectors depend on the exact instance serialization and duplex sponge of those versions.
+
 
 
 # Scheme Definition
@@ -680,7 +697,7 @@ Procedure:
 
 ## Core Operations
 
-Sigma notation and operations follow [@!I-D.irtf-cfrg-sigma-protocols]. Both BBS ciphersuites use its **compact** proof format and `sigma-proofs_Shake128_BLS12381` ciphersuite, including its `Group` codecs. BBS utilities follow [@!I-D.irtf-cfrg-bbs-signatures].
+Sigma notation and operations follow (#sigma-protocol-operations). BBS utilities follow [@!I-D.irtf-cfrg-bbs-signatures].
 
 ### Commitment Proof Relation {#commitment-proof-relation}
 
