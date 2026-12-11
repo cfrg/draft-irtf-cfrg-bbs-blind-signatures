@@ -2815,6 +2815,10 @@ This document does not make any requests of IANA.
 
 {backmatter}
 
+# Acknowledgements
+
+The authors would like to thank Michele Orrù for moving the commitment and presentation proofs of this document to the Sigma protocols of [@!I-D.irtf-cfrg-sigma-protocols], and for the accompanying specification fixes and test vectors.
+
 # Document History
 
 -00
@@ -2852,6 +2856,15 @@ This document does not make any requests of IANA.
 * More editorial fixes
 * Formalize BBS.serialize call in proof_to_octets
 * Fix and improve array formatting in test vectors
+
+-06
+
+* Use compact Sigma proofs ([@!I-D.irtf-cfrg-sigma-protocols]) for the commitment proof and the presentation proof, with a new proof serialization
+* Add a section listing the Sigma protocol and Fiat-Shamir operations used, aligned with the -04 revisions of those drafts
+* Validate commitment lengths before deriving generator counts
+* Correct message scalar indexing and reject non-canonical RAW scalars
+* Update all test vectors for the Sigma proofs; label the commitment test vectors and show which commitment each signature test vector uses
+* Editorial fixes, including test vector case names and generator labels
 
 <reference anchor="Chaum85" target="https://dl.acm.org/doi/pdf/10.1145/4372.4373">
  <front>
