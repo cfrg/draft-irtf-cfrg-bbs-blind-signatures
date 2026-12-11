@@ -1418,6 +1418,8 @@ dst = {{ $commitmentFixtures.bls12-381-sha-256.commit001.mockRngParameters.commi
 #### {{ # $commitmentFixtures.bls12-381-sha-256.commit001.caseName }}
 
 ```
+Commitment Label: commit001
+
 blindMessages = {{ $commitmentFixtures.bls12-381-sha-256.commit001.blindMessages }}
 proverBlind = {{ $commitmentFixtures.bls12-381-sha-256.commit001.proverBlind }}
 
@@ -1433,6 +1435,8 @@ commitmentWithProof = {{ $commitmentFixtures.bls12-381-sha-256.commit001.commitm
 #### {{ # $commitmentFixtures.bls12-381-sha-256.commit002.caseName }}
 
 ```
+Commitment Label: commit002
+
 blindMessages = {{ $commitmentFixtures.bls12-381-sha-256.commit002.blindMessages }}
 proverBlind = {{ $commitmentFixtures.bls12-381-sha-256.commit002.proverBlind }}
 
@@ -1447,6 +1451,8 @@ commitmentWithProof = {{ $commitmentFixtures.bls12-381-sha-256.commit002.commitm
 
 ### Signature Test Vectors
 
+In a signature test vector, the Commitment Label names the Blind Commitment test vector whose `commitmentWithProof` (with its `proverBlind`) the signature uses. Signatures without a commitment have no Commitment Label.
+
 #### {{ # $signatureFixtures.bls12-381-sha-256.signature001.caseName }}
 
 ```
@@ -1458,6 +1464,7 @@ publicKey = {{ $signatureFixtures.bls12-381-sha-256.signature001.signerKeyPair.p
 header = {{ $signatureFixtures.bls12-381-sha-256.signature001.header }}
 messages = {{ $signatureFixtures.bls12-381-sha-256.signature001.messages }}
 
+Commitment Label: commit001
 commitmentWithProof = {{ $signatureFixtures.bls12-381-sha-256.signature001.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-sha-256.signature001.blindMessages }}
@@ -1483,6 +1490,7 @@ publicKey = {{ $signatureFixtures.bls12-381-sha-256.signature002.signerKeyPair.p
 header = {{ $signatureFixtures.bls12-381-sha-256.signature002.header }}
 messages = {{ $signatureFixtures.bls12-381-sha-256.signature002.messages }}
 
+Commitment Label: commit002
 commitmentWithProof = {{ $signatureFixtures.bls12-381-sha-256.signature002.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-sha-256.signature002.blindMessages }}
@@ -1508,6 +1516,7 @@ publicKey = {{ $signatureFixtures.bls12-381-sha-256.signature003.signerKeyPair.p
 header = {{ $signatureFixtures.bls12-381-sha-256.signature003.header }}
 messages = {{ $signatureFixtures.bls12-381-sha-256.signature003.messages }}
 
+Commitment Label: commit001
 commitmentWithProof = {{ $signatureFixtures.bls12-381-sha-256.signature003.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-sha-256.signature003.blindMessages }}
@@ -1533,6 +1542,7 @@ publicKey = {{ $signatureFixtures.bls12-381-sha-256.signature004.signerKeyPair.p
 header = {{ $signatureFixtures.bls12-381-sha-256.signature004.header }}
 messages = {{ $signatureFixtures.bls12-381-sha-256.signature004.messages }}
 
+Commitment Label: commit002
 commitmentWithProof = {{ $signatureFixtures.bls12-381-sha-256.signature004.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-sha-256.signature004.blindMessages }}
@@ -2141,6 +2151,8 @@ dst = {{ $commitmentFixtures.bls12-381-shake-256.commit001.mockRngParameters.com
 #### {{ # $commitmentFixtures.bls12-381-shake-256.commit001.caseName }}
 
 ```
+Commitment Label: commit001
+
 blindMessages = {{ $commitmentFixtures.bls12-381-shake-256.commit001.blindMessages }}
 proverBlind = {{ $commitmentFixtures.bls12-381-shake-256.commit001.proverBlind }}
 
@@ -2156,39 +2168,23 @@ commitmentWithProof = {{ $commitmentFixtures.bls12-381-shake-256.commit001.commi
 #### {{ # $commitmentFixtures.bls12-381-shake-256.commit002.caseName }}
 
 ```
+Commitment Label: commit002
+
 blindMessages = {{ $commitmentFixtures.bls12-381-shake-256.commit002.blindMessages }}
 proverBlind = {{ $commitmentFixtures.bls12-381-shake-256.commit002.proverBlind }}
 
 Trace:
 
-s_tilde = {{ $commitmentFixtures.bls12-381-shake-256.commit001.trace.random_scalars.s_tilde }}
-m_tildes = {{ $commitmentFixtures.bls12-381-shake-256.commit001.trace.random_scalars.m_tildes }}
+s_tilde = {{ $commitmentFixtures.bls12-381-shake-256.commit002.trace.random_scalars.s_tilde }}
+m_tildes = {{ $commitmentFixtures.bls12-381-shake-256.commit002.trace.random_scalars.m_tildes }}
 
 nonceTag = {{ $commitmentFixtures.bls12-381-shake-256.commit002.mockRngParameters.commit.nonceTag }}
 commitmentWithProof = {{ $commitmentFixtures.bls12-381-shake-256.commit002.commitmentWithProof }}
 ```
 
-### Blind Generators
-
-```
-api_id = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.api_id }}
-
-P1 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.P1 }}
-Q_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.Q2 }}
-
-Blind Generators = {
-
-J_1 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[0] }}
-J_2 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[1] }}
-J_3 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[2] }}
-J_4 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[3] }}
-J_5 = {{ $generatorFixtures.bls12-381-shake-256.blindGenerators.MsgGenerators[4] }}
-
-}
-```
-
-
 ### Signature Test Vectors
+
+In a signature test vector, the Commitment Label names the Blind Commitment test vector whose `commitmentWithProof` (with its `proverBlind`) the signature uses. Signatures without a commitment have no Commitment Label.
 
 #### {{ # $signatureFixtures.bls12-381-shake-256.signature001.caseName }}
 
@@ -2199,6 +2195,7 @@ publicKey = {{ $signatureFixtures.bls12-381-shake-256.signature001.signerKeyPair
 header = {{ $signatureFixtures.bls12-381-shake-256.signature001.header }}
 messages = {{ $signatureFixtures.bls12-381-shake-256.signature001.messages }}
 
+Commitment Label: commit001
 commitmentWithProof = {{ $signatureFixtures.bls12-381-shake-256.signature001.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-shake-256.signature001.blindMessages }}
@@ -2220,6 +2217,7 @@ publicKey = {{ $signatureFixtures.bls12-381-shake-256.signature002.signerKeyPair
 header = {{ $signatureFixtures.bls12-381-shake-256.signature002.header }}
 messages = {{ $signatureFixtures.bls12-381-shake-256.signature002.messages }}
 
+Commitment Label: commit002
 commitmentWithProof = {{ $signatureFixtures.bls12-381-shake-256.signature002.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-shake-256.signature002.blindMessages }}
@@ -2241,6 +2239,7 @@ publicKey = {{ $signatureFixtures.bls12-381-shake-256.signature003.signerKeyPair
 header = {{ $signatureFixtures.bls12-381-shake-256.signature003.header }}
 messages = {{ $signatureFixtures.bls12-381-shake-256.signature003.messages }}
 
+Commitment Label: commit001
 commitmentWithProof = {{ $signatureFixtures.bls12-381-shake-256.signature003.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-shake-256.signature003.blindMessages }}
@@ -2262,6 +2261,7 @@ publicKey = {{ $signatureFixtures.bls12-381-shake-256.signature004.signerKeyPair
 header = {{ $signatureFixtures.bls12-381-shake-256.signature004.header }}
 messages = {{ $signatureFixtures.bls12-381-shake-256.signature004.messages }}
 
+Commitment Label: commit002
 commitmentWithProof = {{ $signatureFixtures.bls12-381-shake-256.signature004.commitmentWithProof }}
 
 blindMessages = {{ $signatureFixtures.bls12-381-shake-256.signature004.blindMessages }}
